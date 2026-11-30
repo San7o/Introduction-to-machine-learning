@@ -340,6 +340,70 @@ The elements $x \in V$ are called vectors. The neutral element of $(\mathcal{V},
 called vector addition. The elements $\lambda \in \mathbb{R}$ are called scalars
 and the outer operation $\cdot$ is a multiplication by scalars.
 
+### Matrices
+
+#### Matrix Definition
+
+Let $m, n \in \mathbb{N}$, a real-valued $(m, n)$ _matrix_ $A$ is an $m \cdot n$
+tuple of elements $a_{ij},\ i=1, ..., m,\ j=1, ..., n$ which is ordered
+according to a rectangular scheme consisting of $m$ rows and $n$ columns.
+
+By convention, $(1, n)$-matrices are called _rows_ and $(m, 1)$-matrices are
+called _columns_.
+
+$\mathbb{R}^{m\times n}$ is the set of all real-valued $(m, n)$-matrices.
+
+#### Matrix addition
+
+The sum of two matrices $A \in \mathbb{R}^{m\times n}$ is defined as the
+element-wise sum.
+
+#### Matrix multiplication
+
+For matrices $A\in \mathbb{R}^{m\times n}$, $B\in \mathbb{R}^{n\times k}$, the
+elements $c_{ij}$ of the product $C = AB \in \mathbb{R}^{m\times k}$ are
+computed as:
+
+$$c_{ij} = \sum_{l=1}^n a_{il}b_{lj} \qquad i=1, ..., m \qquad j=1, ..., k$$
+
+#### Identity matrix
+
+In $\mathbb{R}^{n\times n}$, we define the _identity matrix_ as the $n\times
+n$-matrix containing 1 on the diagonal and 0 everywhere else.
+
+#### Properties
+
+Here are some properties of matrices:
+
+- associativity: $\forall A \in \mathbb{R}^{m\times n},B\in \mathbb{R}^{n\times p}, C\in \mathbb{R}^{p\times q}$:
+
+  $$(AB)C = A(BC)$$
+
+- distributivity: $\forall A \in \mathbb{R}^{m\times n},B\in \mathbb{R}^{n\times p}, C\in \mathbb{R}^{p\times q}$:
+
+  $$(A+B)C = AC + BC$$
+
+  $$A(C+D) = AC + AD$$
+
+- Multiplication with the identity matrix: $\forall A \in \mathbb{R}^{m\times n}$:
+
+  $$I_m A = AI_n = A$$
+
+#### Inverse matrix
+
+Consider a square matrix $A\in \mathbb{R}^{n\times n}$. Let matrix $B\in
+\mathbb{R}^{n\times n}$ have the property that $AB = I_n = BA$. $B$ is called
+the _inverse_ of $A$ and is denoted by $A^{-1}$.
+
+#### Transpose matrix
+
+For $A\in \mathbb{R}^{m\times n}$ the matrix $B\in \mathbb{R}^{n\times m}$ with
+$b_{ij} = a_{ji}$ is called the _transpose_ of A. We write $B = A^T$.
+
+#### Symmetric matrix
+
+A matrix $A\in \mathbb{R}^{n\times n}$ is _symmetric_ if $A=A^T$.
+
 ### Eigenvalues and Eigenvectors
 
 Let's look at Eigenvalues and Eigenvectors now. I will use the great book
@@ -1216,10 +1280,10 @@ So we have this PMF:
 $$Mult(m_1, m_2, ..., m_K | \mu, N) = \binom{N}{m_1 m_2 ... m_k} \prod_{k=1}^K
 \mu_k^{m_k}$$
 
-which is known as the _multinomial_ distribution. The normalization coefficient
-is the number of ways of partitioning $N$ objects into $K$ groups of size $m_1,
-..., m_K$ and is given by:
-
+which is known as the _multinomial_ distribution. The coefficient is called the
+_multinomial coefficient_ which is the generalization of a binomial coefficient
+from 2 outcomes up to $K$ outcomes: is the number of ways of partitioning $N$
+objects into $K$ groups, each one of size $m_i$ and is given by:
 
 $$\binom{N}{m_1 m_2 ... m_K} = \frac{N!}{m_1! m_2! ... m_K!}$$
 
@@ -1268,7 +1332,27 @@ where we have denoted $m = (m_1, ..., m_K)^T$. As for the case of the binomial
 distribution with its beta prior, we can interpret the parameters $\alpha_k$ of
 the Dirichlet prior as an effective number of observations of $x_k = 1$.
 
+The predictive probability of the next observation begin in state $k$ is:
+
+$$p(x_k = 1 | D) = \frac{a_k + m_k}{a_0 + N}$$
+
+When $K=2$, the Dirichlet distribution reduces to the Beta Distribution!
+
+#### Key discovery
+
+You can see that the Bernoulli likelihood is a special case of a Bernoulli for
+$N$ events, with $N=1$. The Binomial likelihood is the N-Bernoulli but for any
+order of events, and the Bernoulli likelihood is a special case of the Binomial
+likelihood with $N=1, m=1$. The Binomial likelihood is a special case of the
+Multinomial likelihood with $K=2$. Similarly, the Beta distribution is a special
+case of the Dirichlet distribution with $K=2$. Fundamentally, the most general
+formula is the Multinomial with Dirichlet prior; all the others are just special
+cases.
+
 ### Gaussian Distribution
+
+The Gaussian or _normal_ distribution is a popular PDF for continuous values. It
+is defined in the following way.
 
 $$N(x| \mu, \sigma^2) = \frac{1}{\sqrt{2\pi \sigma^2}} exp(-\frac{(x-\mu)^2}{2\sigma^2})$$
 
@@ -1296,7 +1380,8 @@ $$\int_{-\infty}^{\infty } N(x | \mu, \sigma^2 ) dx = 1$$
   + \mu = \mu$$
 
 - Variance: $\mathbb{V}ar[X] = \mathbb{E}[(X - \mu)^2] = \sigma^2$, and the
-  _precision_ is $\beta = 1 / \sigma^2$
+  _precision_ is $\beta = 1 / \sigma^2$ (to derive this, use Feynman's trick:
+  $\frac{d[\int_{-\infty}^{\infty} e^{-ay^2} dy]}{da} = \frac{d[\sqrt{\frac{\pi}{a}}]}{da}$)
 
 - Mean = median = mode = $\mu$ by symmetry
 
@@ -1377,6 +1462,11 @@ $$\Delta^2 = (x - \mu)^T \Sigma^{-1} (x - \mu)$$
 The quantity $\Delta$ is called the _Mahalanobis distance_ form $\mu$ to $x$. It
 reduces to the Euclidean distance when $\Sigma$ is the identity matrix.
 
+Moments:
+
+$$\mathbb{E}[X] = \mu \qquad \mathbb{V}ar[XX^T] = \mu \mu^T + \Sigma \qquad
+\mathbb{C}ov[X] = \Sigma$$
+
 #### The covariance Matrix
 
 The covariance matrix $\Sigma$ is _symmetric_, since $\mathbb{C}ov[x_i, x_j] = \mathbb{C}ov[x_j,
@@ -1403,7 +1493,14 @@ new coordinate system:
 $$y = U (x - \mu)$$
 
 where $U$ is the orthogonal matrix whose rows are the $u_i^T$, so that $UU^T =
-U^T U = I$.
+U^T U = I$, meaning that it only rotates the space.
+
+#### Intuition
+
+The idea is to center each vectors by shifting it by $\mu$, then we rotate them
+with $U$ to get the new coordinate system by projecting each vector to its
+eigenvalue without scaling! Therefore, $y$ is the coordinate vector of $(x -
+\mu)$ expressed in the orthonormal eigenvector basis of $\Sigma$.
 
 #### Conditional Gaussian Distributions
 
@@ -1470,7 +1567,8 @@ Sufficient statistics:
 
 $$\sum_i x_i \qquad \sum_i x_i x_i^T$$
 
-Solutions:
+
+Knowing that $(x-\mu)^T = x^T - \mu^T$, you can calculate:
 
 $$\mu_{ML} = \frac{1}{N} \sum_i x_i$$
 
@@ -1489,12 +1587,15 @@ $$  = \mu_{ML}^{(N-1)} + \frac{1}{N} (x_N - \mu_{ML}^{(N-1)}) $$
 
 This approach can be generalized to any distribution (Robbins-Monro algorithm).
 Consider a pair of random variables $\theta$ and $z$ governed by a joint
-distribution $p(z, \theta)$. The conditional expectation of $z$ given $\theta$
-defines a deterministic function $f(\theta)$, called the _regression function_:
+distribution $p(z, \theta)$. We do not assume $p(z, \theta)$ to be a Gaussian!
+The conditional expectation of $z$ given $\theta$ defines a deterministic
+function $f(\theta)$, called the _regression function_:
 
-$$f(\theta) = \mathbb{E}[z|\theta ] = \int zp(z|\theta ) dz$$
+$$f(\theta) = \mathbb{E}[z|\theta ] = \int_{-\infty}^{\infty} zp(z|\theta ) dz
+= \theta$$
 
-Our goal is to find a root $\theta^*$ such that $f(\theta^*) = 0$.
+So $f(\theta) = \theta$ because of symmetry. Our goal is to find a root
+$\theta^*$ such that $f(\theta^*) = 0$.
 
 We assume that the conditional variance of $z$ is finite:
 
@@ -1504,7 +1605,7 @@ and, without loss of generality, that $f(\theta) < 0$ if $\theta < \theta^*$ and
 $f(\theta) > 0$ if $\theta > \theta^*$. The Robbins-Monro algorithms defines a
 sequence of successive estimates of $\theta^*$:
 
-$$\theta^{(N)} = \theta^{(N-1)} - a_{N-1} z(\theta^{(N01)})$$
+$$\theta^{(N)} = \theta^{(N-1)} - a_{N-1} z(\theta^{(N-1)})$$
 
 where $z(\theta^{(N)})$ is an observed value of $z$ when $\theta$ takes the
 value $\theta^{(N)}$, and the coefficients $\{a_N\}$ satisfy:
@@ -1520,7 +1621,8 @@ probability one.
 
 How can a general maximum likelihood problem be solved sequentially using the
 Robbins-Monro algorithm? By definitions, the maximum likelihood solution
-$\theta_{ML}$ is a stationary point of the log likelihood function:
+$\theta_{ML}$ is a stationary point of the log likelihood function of the
+probability for $N$ points:
 
 $$\frac{\partial }{\partial \theta}\{ \frac{1}{N} \sum_{i=1}^N \ln p(x_i |
 \theta) \} = 0$$
@@ -1549,7 +1651,7 @@ $$\mu_{ML}^{(N)} = \mu_{ML}^{(N-1)} + \frac{1}{N} (x_N - \mu_{ML}^{(N-1)})$$
 
 which is exactly the sequential formula derived before.
 
-#### Example
+#### General likelihood estimation algorithm
 
 A general recipe for maximum likelihood with a model $p(x|\theta )$:
 
@@ -1571,7 +1673,7 @@ A general recipe for maximum likelihood with a model $p(x|\theta )$:
 
 Assume $\sigma^2$ is known, we consider the task of inferring the mean $\mu$
 given a set of $N$ i.i.d. observations $x = \{ x_1, ..., x_N \}$. The likelihood
-function for $\mu$ is:
+function is:
 
 $$p(x|\mu ) = \prod_{i=1}^N p(x_1 | \mu ) = \frac{1}{(2\pi \sigma^2)^{N/2}}
 exp(-\frac{1}{2\sigma^2} \sum_{i=1}^N (x_i - \mu )^2)$$
@@ -1583,7 +1685,8 @@ $$p(\mu ) = N(\mu | \mu_0, \sigma_0^2)$$
 
 which gives the posterior $p(\mu | x ) \propto x(x | \mu ) p(x)$.
 
-By completing the square in the exponent we obtain:
+By completing the square in the exponent, and with $\mu =
+\frac{1}{N}\sum_{i=0}^N x_i$ we obtain:
 
 $$p(\mu | x) = N(\mu | \mu_N, \sigma^2_N)$$
 
@@ -1670,7 +1773,9 @@ we obtain the marginal distribution of $x$:
 $$p(x | \mu, a, b) = \int_{0}^{\infty } N(x | \mu, \tau^{-1}) Gam(\tau | a, b)
 d\tau = $$
 
-$$= \frac{\Gamma(\nu / 2 + 1/2)}{\Gamma (\nu / 2)} (\frac{\lambda}{\pi \nu})^{1/2} [ 1 + \frac{\lambda (x - \mu)^2}{\nu} ]^{-\nu / 2 - 1 / 2} = St(x | \mu, \lambda, \nu)$$
+$$= \frac{\Gamma(\frac{\nu + 1}{2})}{\sqrt{\pi \nu} \Gamma (\frac{\nu}{2})}
+\sqrt{\lambda}[ 1 + \frac{\lambda (x - \mu)^2}{\nu} ]^{-\frac{\nu + 1}{2}} =
+St(x | \mu, \lambda, \nu)$$
 
 where $\nu = 2a$ (the _degrees of freedom_) and $\lambda = a / b$ (the precision
 of the t-distribution). This is essentially an infinite mixture of Gaussians
@@ -1678,7 +1783,14 @@ with the same mean and different precisions. For $\nu = 1$ it is the _Cauchy_
 distribution; for $\nu \rightarrow \infty$ it becomes $N(x | \mu, \lambda^{-1})$
 
 Informally, with the t-Distribution we handle better the outliers: they do not
-affect dramatically the variance.
+affect dramatically the variance. For a small sample size, the tails are heavier
+meaning that there is more uncertainty: estimation introduces uncertainty (!!!).
+As the sample size increases, the t-Distribution converges to a Normal
+distribution.
+
+If you know the standard deviation, use the Gaussian. If you are estimating the
+standard deviation, use the Student's T distribution, unless your sample size if
+more than 30.
 
 #### Estimating the paramiters of a t-Distribution
 
@@ -1715,53 +1827,6 @@ Properties:
 - $\mathbb{C}ov[c] = \frac{\nu}{\nu - 2} \Lambda^{-1}$, if $\nu > 2$
 
 - $mode[x] = \mu$
-
-### Bayesian curve fitting
-
-- Frequentist view: find a single best $w^*$ that minimises $E(w)$
-
-- Bayesian view: treat $w$ itself as a random variable with a prior, and compute
-  a full distribution over $w$ given the data.
-
-Given the training data $D$ composed of $w$ and $t$, along with a new test point
-$x$, our goal is to predict the value of $t$, which is $p(t | x, w, t)$, suppose
-that $\alpha$ and $\beta$ are known in advance. Assume Gaussian noise and a
-Gaussian prior over weights:
-
-$$p(t | x, w, \beta) = N(t | y(x, w), \beta^{-1}),\qquad p(w|\alpha ) = N(w | 0,
-\alpha^{-1} I)$$
-
-Because both are Gaussian, the posterior $p(w | D)$ is also Gaussian, and can be
-computed in closed form using Bayes' theorem for Gaussian variables. We apply
-the sum and product rules of probability to find the predictive distribution:
-
-$$p(t | x, D) = \int p(t | x, w) p(w | D) dw = N(t | m(x), s^2(x))$$
-
-- $m(x)$: predictive mean $\beta \phi(x)^T S \sum_{n=1}^N \phi(x_n)t_n$
-
-- $s^2(x)$: predictive variance $\beta^{-1} + \phi(x)^T S \phi(x)$
-
-Where $\phi(x)$ is a vector with elements $\phi_i(x) = x^i$ for $i = 0, ..., M$,
-and the matrix $S$ is given by:
-
-$$S^{-1} = \alpha I + \beta \sum_{i=1}^N \phi(x_n)\phi(x)^T$$
-
-We are now interested in computing the posterior and the predictive
-distribution. With the polynomial features $\phi (x) = (1, x, ..., x^M)^T$ and
-the design matrix $\Phi$ whose rows are $\phi (x_n)^T$, Bayes' theorem for
-Gaussian variables gives:
-
-$$p(w | D) = N(w | m_N, S_N) \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi
-\qquad m_N = \beta S_N \Phi^T t$$
-
-and the predictive distribution $N(t | m(x), s^2(x))$ has:
-
-$$m(x) = \phi(x)^T m_N \qquad s^2(x) = \frac{1}{\beta} + \phi (x)^T S_N \phi
-(x)$$
-
-where $m_N = (\frac{\alpha}{\beta} I + \Phi^T \Phi)^{-1} \Phi^T t$ is the _ridge
-regression_ solution with $\lambda = \alpha / \beta$, meaning that the prior
-acts as a regulariser.
 
 ### Beyond the Gaussian
 
@@ -1892,7 +1957,7 @@ can model this with a mixture of gaussians.
 
 A problem that arises is to decide which gaussian component produced a certain
 event. To work this out, think of a hidden choice $k$ with prior $p(k) = \pi_k$.
-By bayes' theorem, the posterior of compenet $k$ given $x% is its
+By bayes' theorem, the posterior of compenet $k$ given $x$ is its
 responsibility:
 
 $$\gamma_k (x) = p(k | x) = \frac{\pi_k N(x | \mu_k, \sigma^2_k)}{\sum_{j=1}^K
@@ -1923,3 +1988,65 @@ mimic one with $K-1$). For this reason, we need to penalise the number of
 parameters $P(3K - 1\ in\ 1D)$ such that the lowest value wins.
 
 $$BIC = -2\ln p(x | \theta_{ML}) + P \ln N$$
+
+
+## Bayesian curve fitting
+
+- Frequentist view: find a single best $w^*$ that minimises $E(w)$
+
+- Bayesian view: treat $w$ itself as a random variable with a prior, and compute
+  a full distribution over $w$ given the data.
+
+The goal in the curve fitting problem is to be able to make predictions for the
+target variable $t$ given some new value of the input variable $x$ on the basis
+of a set of training data comprising $N$ input values $X = (x_1, ..., x_N)^T$
+and their corresponding target values $T = (t_1, ..., t_N)$ (the dataset $D$).
+The likelihood of $t$ is given by $p(t | x, X, T)$, or with $D=(X, T)$, $p(t |
+x, D)$.
+
+Suppose we model a curve using a linear combination of basis functions $\phi (x)
+= (\phi_0(x), \phi_1(x), ..., \phi_{M-1}(x))^T$ where $\phi_i(x) = x^i$:
+
+$$y(x, W) = W^T\phi(x)$$
+
+The idea is to introduce a prior $p(w)$ on the parameter $w$ such that:
+
+$$p(t | x, X, T) = \int p(t | x, W) p(W | X, T) dw$$
+
+Where we assume Gaussian noise and a Gaussian prior over weights:
+
+$$p(t | x, W, \beta) = N(t | y(x, W), \beta^{-1}),\qquad p(W|\alpha ) = N(W | 0,
+\alpha^{-1} I)$$
+
+Because both are Gaussian, the posterior $p(w | D)$ is also Gaussian, and can be
+computed in closed form using Bayes' theorem for Gaussian variables. We apply
+the sum and product rules of probability to find the predictive distribution:
+
+$$p(t | x, D) = \int p(t | x, w) p(w | D) dw = N(t | m(x), s^2(x))$$
+
+- $m(x)$: predictive mean $\beta \phi(x)^T S \sum_{n=1}^N \phi(x_n)t_n$
+
+- $s^2(x)$: predictive variance $\beta^{-1} + \phi(x)^T S \phi(x)$
+
+Where $\phi(x)$ is a vector with elements $\phi_i(x) = x^i$ for $i = 0, ..., M$,
+and the matrix $S$ is given by:
+
+$$S^{-1} = \alpha I + \beta \sum_{i=1}^N \phi(x_n)\phi(x)^T$$
+
+We are now interested in computing the posterior and the predictive
+distribution. With the polynomial features $\phi (x) = (1, x, ..., x^M)^T$ and
+the design matrix $\Phi$ whose rows are $\phi (x_n)^T$, Bayes' theorem for
+Gaussian variables gives:
+
+$$p(w | D) = N(w | m_N, S_N) \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi
+\qquad m_N = \beta S_N \Phi^T t$$
+
+and the predictive distribution $N(t | m(x), s^2(x))$ has:
+
+$$m(x) = \phi(x)^T m_N \qquad s^2(x) = \frac{1}{\beta} + \phi (x)^T S_N \phi
+(x)$$
+
+where $m_N = (\frac{\alpha}{\beta} I + \Phi^T \Phi)^{-1} \Phi^T t$ is the _ridge
+regression_ solution with $\lambda = \alpha / \beta$, meaning that the prior
+acts as a regulariser.
+
