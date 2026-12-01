@@ -1623,6 +1623,8 @@ through the \(K\) quantities:
 which represent the number of observations of \(x_k = 1\). These are
 called the \emph{sufficient statistics} for this distribution.
 
+\paragraph{Log likelihood}\label{log-likelihood}
+
 To find the maximum likelihood solution for \(\mu\), we maximize
 \(\ln p_X(D|\mu)\) with respect to the components \(\mu_k\) of \(\mu\),
 subject to the constraint \(\sum_{k=1}^K \mu_k = 1\).
@@ -1730,7 +1732,7 @@ special cases.
 \subsubsection{Gaussian Distribution}\label{gaussian-distribution}
 
 The Gaussian or \emph{normal} distribution is a popular PDF for
-continuous values. It is defined in the following way.
+continuous values. It is defined with the following formula.
 
 \[N(x| \mu, \sigma^2) = \frac{1}{\sqrt{2\pi \sigma^2}} exp(-\frac{(x-\mu)^2}{2\sigma^2})\]
 
@@ -1745,14 +1747,15 @@ peak is \(\frac{1}{\sqrt{2\pi}}\) at \(x=0\).
 
 \paragraph{Properties}\label{properties-2}
 
-We have a lot of interesting properties. Let \(X\sim N(\mu, \sigma^2)\).
+We have a lot of interesting properties, they are not hard to prove. Let
+\(X\sim
+N(\mu, \sigma^2)\), consider the following properties:
 
 \begin{itemize}
 \tightlist
 \item
-  Normalisation: from the Gaussian integral
-  \(\int_{-\infty}^\infty e^{-y^2/2}dy
-  = \sqrt{2\pi}\)
+  Normalisation: X is normalized; this property is derived from the
+  Gaussian integral \(\int_{-\infty}^\infty e^{-y^2/2}dy = \sqrt{2\pi}\)
 \end{itemize}
 
 \[\int_{-\infty}^{\infty } N(x | \mu, \sigma^2 ) dx = 1\]
@@ -1760,7 +1763,8 @@ We have a lot of interesting properties. Let \(X\sim N(\mu, \sigma^2)\).
 \begin{itemize}
 \item
   Mean: with \(y=x - \mu\), the term \(y N(y | 0, \sigma^2 )\) is an odd
-  function, so its integral is 0:
+  function, so its integral is 0, and we can calculate the expected
+  value:
 
   \[\mathbb{E}[X] = \int_{-\infty}^{\infty} (y + \mu ) N(y|0, \sigma^2 ) dy = 0
   + \mu = \mu\]
@@ -1810,14 +1814,12 @@ density}. With the distribution function \(F(x) = Pr(X\le x)\):
 
 \[Pr(a\le X \le b) = \int_a^b N(x|\mu, \sigma^2) dx = F(b) - F(a)\]
 
-There is a problem: \(e^{-y^2}\) has no closed form (we cannot calculate
-it analytically), so we use table values.
-
 \paragraph{The standard normal distribution
 function}\label{the-standard-normal-distribution-function}
 
-We only need the distribution function of \(Z\sim N(0, 1)\), computed
-once and for all:
+\(e^{-y^2}\) has no closed form so we cannot calculate it analytically;
+we use table values instead. To do this practically, we only need the
+distribution function of \(Z\sim N(0, 1)\), computed once and for all:
 
 \[\Phi = Pr(Z\le z) = \int_{-\infty}^z \frac{1}{\sqrt{2\pi}} e^{-t^2 / 2} dt\]
 
@@ -1847,7 +1849,7 @@ q\) is:
 
 \[x = \mu + \sigma \Phi^{-1} (q)\]
 
-The \(68-95-99.7\) rule:
+You can remember quantiles with the \(68-95-99.7\) rule:
 
 \begin{itemize}
 \item
@@ -1914,13 +1916,11 @@ where \(U\) is the orthogonal matrix whose rows are the \(u_i^T\), so
 that \(UU^T =
 U^T U = I\), meaning that it only rotates the space.
 
-\paragraph{Intuition}\label{intuition}
-
-The idea is to center each vectors by shifting it by \(\mu\), then we
-rotate them with \(U\) to get the new coordinate system by projecting
-each vector to its eigenvalue without scaling! Therefore, \(y\) is the
-coordinate vector of \((x -
-\mu)\) expressed in the orthonormal eigenvector basis of \(\Sigma\).
+The idea of this is to center each vectors by shifting it by \(\mu\),
+then we rotate them with \(U\) to get the new coordinate system by
+projecting each vector to its eigenvalue without scaling! Therefore,
+\(y\) is the coordinate vector of \((x - \mu)\) expressed in the
+orthonormal eigenvector basis of \(\Sigma\).
 
 \paragraph{Conditional Gaussian
 Distributions}\label{conditional-gaussian-distributions}
@@ -1983,21 +1983,28 @@ where \(\Sigma = (\Lambda + A^T L A)^{-1}\)
 \subsubsection{Learning the Parameters of a
 Gaussian}\label{learning-the-parameters-of-a-gaussian}
 
-Given i.i.d observations \(X = (x_1, ..., x_N)^T\), the log likelihood
-function is:
+\paragraph{Log likelihood}\label{log-likelihood-1}
 
-\[\ln p(X| \mu, \Sigma) = - \frac{ND}{2} \ln (2\pi) - \frac{N}{2} \ln |\Sigma| -
+Given i.i.d observations \(X = (x_1, ..., x_N)^T, x_i\in \mathbb{R}^D\),
+the log likelihood function of a Normal distribution is:
+
+\[L(\mu, \Sigma) = \ln p(X|\mu, \Sigma) = \ln \prod_{i=1}^N \frac{1}{(2\pi)^{D/2}}\frac{1}{|\Sigma|^{1/2}} e^{-\frac{1}{2} (x_i - \mu)^T\Sigma^{-1}(x_i - \mu)} = \]
+
+\[= \ln p(X| \mu, \Sigma) = - \frac{ND}{2} \ln (2\pi) - \frac{N}{2} \ln |\Sigma| -
 \frac{1}{2} \sum_{i=1}^N (x_i - \mu)^T \Sigma^{-1} (x_i - \mu)\]
 
-Sufficient statistics:
+Knowing that \((x-\mu)^T = x^T - \mu^T\), and the following sufficient
+statistics:
 
 \[\sum_i x_i \qquad \sum_i x_i x_i^T\]
 
-Knowing that \((x-\mu)^T = x^T - \mu^T\), you can calculate:
+we can calculate the gradient and set it to 0 to find the maximum
+likelihood parameters:
 
-\[\mu_{ML} = \frac{1}{N} \sum_i x_i\]
+\[\frac{\partial L(\mu, \Sigma)}{\partial \mu} = 0 \qquad \frac{\partial L(\mu,
+\Sigma)}{\partial \Sigma} = 0\]
 
-\[\Sigma_{ML} = \frac{1}{N} \sum_i (x_i - \mu_{ML})(x_i - \mu_{ML})^T\]
+\[\mu_{ML} = \frac{1}{N} \sum_i x_i \qquad \Sigma_{ML} = \frac{1}{N} \sum_i (x_i - \mu_{ML})(x_i - \mu_{ML})^T\]
 
 \(\Sigma_{ML}\) is biased:
 \(\mathbb{E}[\Sigma_{ML}] = \frac{N-1}{N}\Sigma\). Dividing by \(N-1\)
@@ -2012,33 +2019,64 @@ estimation):
 
 \[  = \mu_{ML}^{(N-1)} + \frac{1}{N} (x_N - \mu_{ML}^{(N-1)}) \]
 
-This approach can be generalized to any distribution (Robbins-Monro
-algorithm). Consider a pair of random variables \(\theta\) and \(z\)
-governed by a joint distribution \(p(z, \theta)\). We do not assume
-\(p(z, \theta)\) to be a Gaussian! The conditional expectation of \(z\)
-given \(\theta\) defines a deterministic function \(f(\theta)\), called
-the \emph{regression function}:
+\paragraph{Robbins-Monro algorithm}\label{robbins-monro-algorithm}
 
-\[f(\theta) = \mathbb{E}[z|\theta ] = \int_{-\infty}^{\infty} zp(z|\theta ) dz
-= \theta\]
+We can generalize the previous approach. Consider a pair of random
+variables \(\theta\) and \(z\) governed by a joint distribution
+\(p(z, \theta)\). By definition, the maximum likelihood solution
+\(\theta_{ML}\) is a stationary point of the log likelihood function of
+the probability of a set of \(N\) points \(D = (x_1, x_2,
+..., x_N)\):
 
-So \(f(\theta) = \theta\) because of symmetry. Our goal is to find a
-root \(\theta^*\) such that \(f(\theta^*) = 0\).
+\[\nabla_{\theta} \ln p(D | \theta) = 0\]
 
-We assume that the conditional variance of \(z\) is finite:
+\[\frac{\partial }{\partial \theta}\{ \frac{1}{N} \sum_{i=1}^N \ln p(x_i |
+\theta) \} = 0\]
+
+Exchanging derivative and summation, and taking the limit
+\(N \rightarrow \infty\) (using the Law of Large Numbers):
+
+\[\lim_{N \rightarrow \infty} \frac{1}{N} \sum_{i=1}^N \frac{\partial}{\partial
+\theta} \ln p(x_i | \theta ) = \mathbb{E}_x[\frac{\partial}{\partial \theta} \ln
+p(x|\theta )]\]
+
+For a general random variable \(z\), we define a deterministic function
+\(f(\theta)\), called the \emph{regression function}:
+
+\[f(\theta) = \mathbb{E}[z|\theta ] = \int_{-\infty}^{\infty} zp(z|\theta ) dz\]
+
+Let \(z = -\frac{\partial}{\partial \theta} \ln p(x | \theta)\) (the
+negative score function). Finding the maximum likelihood solution is
+finding the root of a regression function (specifically, a stationary
+point of the expected log-likelihood, when \(z\) is chosen to be the
+negative score function)! So our goal is to find a root \(\theta^*\)
+such that \(f(\theta^*) = 0\).
+
+Assume that the conditional variance of \(z\) is finite:
 
 \[\mathbb{E} [(z - f)^2 | \theta ] < \infty \]
 
-and, without loss of generality, that \(f(\theta) < 0\) if
-\(\theta < \theta^*\) and \(f(\theta) > 0\) if \(\theta > \theta^*\).
-The Robbins-Monro algorithms defines a sequence of successive estimates
-of \(\theta^*\):
+and, without loss of generality, that \(f(\theta)\) is monotone across
+the root (speficailly, \(f(\theta) < 0\) if \(\theta < \theta^*\) and
+\(f(\theta) > 0\) if \(\theta > \theta^*\)). Then the Robbins-Monro
+algorithm defines a sequence of successive estimates of \(\theta^*\). At
+each step \(N\), we do not update \(z\) recursively from \(z_{N-1}\);
+rather, we observe a new noisy sample \(z_N\) (using the current
+estimate \(\theta^{(N-1)}\)) and newly observed data \(x_N\)) and use it
+to update \(\theta\):
 
 \[\theta^{(N)} = \theta^{(N-1)} - a_{N-1} z(\theta^{(N-1)})\]
 
-where \(z(\theta^{(N)})\) is an observed value of \(z\) when \(\theta\)
-takes the value \(\theta^{(N)}\), and the coefficients \(\{a_N\}\)
-satisfy:
+Substituting
+\(z(\theta^{(N-1)}) = -\frac{\partial}{\partial \theta^{(N-1)}}\ln
+p(x_N | \theta^{(N-1)})\) gives sequential gradient ascent on the
+log-likelihood:
+
+\[\theta^{(N)} = \theta^{(N-1)} + a_{N-1} \frac{\partial}{\partial \theta^{(N-1)}} \ln p(x_N | \theta^{(N-1)})\]
+
+where \(z(\theta^{(N-1)})\) is an observed value of \(z\) when
+\(\theta\) takes the value \(\theta^{(N-1)}\), and the coefficients
+\(\{a_N\}\) satisfy:
 
 \begin{itemize}
 \item
@@ -2052,35 +2090,14 @@ satisfy:
 Under these conditions the sequence converges to the root \(\theta^*\)
 with probability one.
 
-How can a general maximum likelihood problem be solved sequentially
-using the Robbins-Monro algorithm? By definitions, the maximum
-likelihood solution \(\theta_{ML}\) is a stationary point of the log
-likelihood function of the probability for \(N\) points:
-
-\[\frac{\partial }{\partial \theta}\{ \frac{1}{N} \sum_{i=1}^N \ln p(x_i |
-\theta) \} = 0\]
-
-Exchanging derivative and summation, and taking the limit
-\(N \rightarrow \infty\):
-
-\[\lim_{N \rightarrow \infty} \frac{1}{N} \sum_{i=1}^N \frac{\partial}{\partial
-\theta} \ln p(x_i | \theta ) = \mathbb{E}_x[\frac{\partial}{\partial \theta} \ln
-p(x|\theta )]\]
-
-Finding the maximum likelihood solution is finding the root of a
-regression function! The Robbins-Monro algorithm takes the form:
-
-\[\theta^{(N)} = \theta^{(N-1)} + a_{N-1} \frac{\partial}{\partial \theta^{(n-1)}} \ln p(x_N | \theta^{(N-1)})\]
-
-For the mean of a Gaussian distribution, \(\theta^{(N)}\) is
-\(\mu_{ML}^{(N)}\).
-
-The random variable \(z\) is given by:
+Example (Gaussian Mean): For the mean of a Gaussian distribution with
+known variance \(\sigma^2\), \(\theta^{(N)}\) is \(\mu_{ML}^{(N)}\), and
+the random variable \(z\) is given by:
 
 \[z = - \frac{\partial}{\partial \mu_{ML}} \ln p(x | \mu_{ML}, \sigma^2) =
 -\frac{1}{\sigma^2} (x - \mu_{ML})\]
 
-Choosing the coefficients \(a_N = \sigma^2 / N\) we obtain
+Choosing the coefficients \(a_{N-1} = \sigma^2 / N\) we obtain
 
 \[\mu_{ML}^{(N)} = \mu_{ML}^{(N-1)} + \frac{1}{N} (x_N - \mu_{ML}^{(N-1)})\]
 
