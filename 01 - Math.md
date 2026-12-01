@@ -1579,9 +1579,9 @@ $$\frac{\partial L(\mu, \Sigma)}{\partial \mu} = 0 \qquad \frac{\partial L(\mu,
 
 $$\mu_{ML} = \frac{1}{N} \sum_i x_i \qquad \Sigma_{ML} = \frac{1}{N} \sum_i (x_i - \mu_{ML})(x_i - \mu_{ML})^T$$
 
-If we are estimating $\mu$, then $\Sigma_{ML}$ is biased:
-$\mathbb{E}[\Sigma_{ML}] = \frac{N-1}{N}\Sigma$. Dividing by $N-1$ instead of
-$N$ removes the bias.
+If we are estimating $\mu_{ML} = \frac{1}{N}\sum_{i=1}^N x_i$, then
+$\Sigma_{ML}$ is biased: $\mathbb{E}[\Sigma_{ML}] = \frac{N-1}{N}\Sigma$.
+Dividing by $N-1$ instead of $N$ removes the bias.
 
 #### Sequential Estimation
 
@@ -2007,59 +2007,96 @@ $$BIC = -2\ln p(x | \theta_{ML}) + P \ln N$$
 
 ## Bayesian curve fitting
 
-- Frequentist view: find a single best $w^*$ that minimises $E(w)$
-
-- Bayesian view: treat $w$ itself as a random variable with a prior, and compute
-  a full distribution over $w$ given the data.
-
 The goal in the curve fitting problem is to be able to make predictions for the
 target variable $t$ given some new value of the input variable $x$ on the basis
 of a set of training data comprising $N$ input values $X = (x_1, ..., x_N)^T$
 and their corresponding target values $T = (t_1, ..., t_N)$ (the dataset $D$).
-The likelihood of $t$ is given by $p(t | x, X, T)$, or with $D=(X, T)$, $p(t |
-x, D)$.
 
 Suppose we model a curve using a linear combination of basis functions $\phi (x)
 = (\phi_0(x), \phi_1(x), ..., \phi_{M-1}(x))^T$ where $\phi_i(x) = x^i$:
 
 $$y(x, W) = W^T\phi(x)$$
 
-The idea is to introduce a prior $p(w)$ on the parameter $w$ such that:
+We can express our uncertainty over the value of the target variable using a
+probability distribution; for this purpose, we shall assume that, given the
+value of $x$, the corresponding value of $t$ has a Gaussian distribution with a
+mean equal to the value $y(x, W)$ of the polynomial curve. Thus we have:
+
+$$p(t | x, W, \beta) = N(t | y(x, W), \beta^{-1})$$
+
+$$p(T | X, W, \beta) = \prod_{n=1}^N N(t_n | y(x_n, W), \beta^{-1})$$
+
+where we have defined a precision parameter $\beta$ corresponding to the inverse
+variance of the distribution.
+
+To estimate $W^*$, the frequentist approach would be to maximise the log
+likelihood by calculating the gradient of $y(x, W)$ and setting it to 0.
+
+$$\ln p(T | X, W, \beta) = -\frac{\beta}{2} \sum_{n=1}^N \{ y(x_n, W) -t_n \}^2
++ \frac{N}{2}\ln \beta - \frac{N}{2} \ln (2\pi)$$
+
+Instead, let us consider a Bayesian approach and introduce a prior distribution
+$p(w)$ on the parameter $w$
+
+$$p(W | \alpha) = N(W | 0, \alpha^{-1} I) =
+(\frac{\alpha}{2\pi}^{(M+1)/2})e^{-\frac{\alpha}{2}W^TW}$$
+
+where $\alpha$ is the precision of the distribution, and $M+1$ is the total
+number of elements in the vector $w$ for a $M^{th}$ order polynomial.
+
+Using Bayes' theorem, the posterior distribution for $W$ is proportional to the
+product of the prior distribution and the likelihood function:
+
+$$p(W | X, T, \alpha, \beta) \propto p(T | X, W, \beta) p(W | \alpha)$$
+
+We can now determine $W$ by finding the most probable value of $W$ given the
+data, in other words by maximizing the posterior distribution. This technique is
+called _maximum posterior_, or simply $MAP$. Taking the negative logarithm of
+the posterior and combining it with the prior and the log likelihood we find
+that the maximum of the posterior is given by the minimum of:
+
+$$\frac{\beta}{2}\sum_{n=1}^N\{ y(x_n, W) - t_n \}^2 + \frac{\alpha}{2}W^T W$$
+
+We can interpret the term on the right as a regularizing factor of the form
+$\lambda ||W||^2$ with $\lambda = \frac{\alpha}{\beta}$ which is used to
+discourage big values of $w_i$.
+
+Although we have included a prior distribution $p(W | \alpha)$, we still need to
+make a point estimate of $W$ for a full Bayesian treatment. This consists of a
+consistent application of the sum and product rules of probability, which allow
+the predictive distribution to be written in the form:
 
 $$p(t | x, X, T) = \int p(t | x, W) p(W | X, T) dw$$
 
-Where we assume Gaussian noise and a Gaussian prior over weights:
+Where we assume Gaussian noise and a Gaussian prior over weights as seen before:
 
 $$p(t | x, W, \beta) = N(t | y(x, W), \beta^{-1}),\qquad p(W|\alpha ) = N(W | 0,
 \alpha^{-1} I)$$
 
-Because both are Gaussian, the posterior $p(w | D)$ is also Gaussian, and can be
-computed in closed form using Bayes' theorem for Gaussian variables. We apply
+Because both are Gaussian, the posterior $p(w | X, T)$ is also Gaussian, and can
+be computed in closed form using Bayes' theorem for Gaussian variables. We apply
 the sum and product rules of probability to find the predictive distribution:
 
-$$p(t | x, D) = \int p(t | x, w) p(w | D) dw = N(t | m(x), s^2(x))$$
+$$p(t | x, X, T) = \int p(t | x, W) p(W | X, T) dw = N(t | m(x), s^2(x))$$
 
-- $m(x)$: predictive mean $\beta \phi(x)^T S \sum_{n=1}^N \phi(x_n)t_n$
+where the predictive mean and variance are given by
 
-- $s^2(x)$: predictive variance $\beta^{-1} + \phi(x)^T S \phi(x)$
+$$m(x) = \beta \phi(x)^T S \sum_{n=1}^N \phi(x_n)t_n$$
+
+$$s^2(x) = \beta^{-1} + \phi(x)^T S \phi(x)$$
 
 Where $\phi(x)$ is a vector with elements $\phi_i(x) = x^i$ for $i = 0, ..., M$,
 and the matrix $S$ is given by:
 
-$$S^{-1} = \alpha I + \beta \sum_{i=1}^N \phi(x_n)\phi(x)^T$$
+$$S^{-1} = \alpha I + \beta \sum_{n=1}^N \phi(x_n)\phi(x)^T$$
 
 We are now interested in computing the posterior and the predictive
 distribution. With the polynomial features $\phi (x) = (1, x, ..., x^M)^T$ and
 the design matrix $\Phi$ whose rows are $\phi (x_n)^T$, Bayes' theorem for
 Gaussian variables gives:
 
-$$p(w | D) = N(w | m_N, S_N) \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi
+$$p(w | X, T) = N(w | m_N, S_N) \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi
 \qquad m_N = \beta S_N \Phi^T t$$
-
-and the predictive distribution $N(t | m(x), s^2(x))$ has:
-
-$$m(x) = \phi(x)^T m_N \qquad s^2(x) = \frac{1}{\beta} + \phi (x)^T S_N \phi
-(x)$$
 
 where $m_N = (\frac{\alpha}{\beta} I + \Phi^T \Phi)^{-1} \Phi^T t$ is the _ridge
 regression_ solution with $\lambda = \alpha / \beta$, meaning that the prior
