@@ -2064,7 +2064,7 @@ discourage big values of $w_i$.
 Although we have included a prior distribution $p(W | \alpha)$, we still need to
 make a point estimate of $W$ for a full Bayesian treatment. This consists of a
 consistent application of the sum and product rules of probability, which allow
-the predictive distribution to be written in the form:
+the predictive distribution to be written in the form (using both rules):
 
 $$p(t | x, X, T) = \int p(t | x, W) p(W | X, T) dw$$
 

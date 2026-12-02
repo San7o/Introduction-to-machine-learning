@@ -207,13 +207,108 @@ TODO
 
 ## Regression
 
-$$y(x, w) = \sum_{j=0}^{M-1} w_j \phi_j (x) = w^T \phi(x)$$
+### Linear basis
 
-$\phi(x)$ is a basis function and is used to morph the space, introducing
-non-linearity. Example functions are:
+We consider models obtained as a linear combination of non-linear functions of
+the input:
 
-- $\phi_j (x) = x_i$
+$$y(x, W) = w_0 + \sum_{j=0}^{M-1} w_j \phi_j (x)$$
 
-- $\phi_j (x) = exp(- \frac{(x - \mu_j)^2}{2 s^2})$
+where the $\phi_i$ are known as basis functions. $M$ is the total number of
+parameters. THe parameter $w_0$ allows for any fixed offset in the data and is
+called the bias parameter. It is convenient to define a dymmy basis function
+$\phi_0(x)=1$ for any x, so that:
 
-- $\phi_j (x) = \sigma (\frac{x - \mu_j}{s})$
+$$y(x, W) = W^T \phi(X)$$
+
+Depending of $\phi(x)$ base we have different properties; it is used to morph
+the space, introducing non-linearity. Example functions are:
+
+- polynomial regression: $\phi_j (x) = x_j$
+
+- gaussian: $\phi_j (x) = exp(- \frac{(x_j - \mu_j)^2}{2 s^2})$
+
+- sigmoidal: $\phi_j (x) = \sigma (\frac{x_j - \mu_j}{s})$
+
+- products with a switch: $\phi_j(x) = \sigma(\cdot) x$
+
+It is mandatory that there functions are continuous, so that we can optimize
+them. $\mu_j$ governs the location of the basis function, $s$ its scale;
+$\sigma(a) = \frac{1}{(1+e^{-a})}$ is the logistic sigmoid. Since $tanh(a) =
+2\sigma (2a) = 1$, combinations of sigmoids are also combinations of tanh
+functions. Other options: Fourier bases, splines, wavelets.
+
+With the polynomial basis, the edges at the far left or right of the estimated
+polynomial go wherever they want; the polynomial is "global" (TODO: intuition).
+In the gaussian case, intuitively we are changing the value when it is close to
+the mean, which is a sort of "activation function"; the gaussian is "global".
+The sigmoidal behaves similarly to an "if then" statement.
+
+TODO: simpson's paradox
+
+To choose a basis:
+
+1. Look at the data before choosing: groups, thresholds, curvature, interactions
+
+2. Each family of bias functions makes a different aspect visible to the model
+
+  - linear: trends
+  - polynomial: curvature and interactions
+  - sigmoid: thresholds and regimes
+  - Gaussian: local structrue
+
+3. Bases can be combined: the design matrix is just a set of columns
+
+4. A basis that matches the structure of the data needs fewer parameters and is
+   easier to interpret
+
+5. Data-dependent choices (centers, thresholds, K, s) are hyperparameters: fit
+   them on the training folds only, and compare by cross-validation.
+
+### Probabilistic Model of the Targets
+
+We assume that the target $t$ is given by a deterministic function $y(x, w)$
+plus additive Gaussian noise:
+
+$$t = y(x, w) + \epsilon$$
+
+where $\epsilon$ is a zero-mean Gaussian random bariable with precision (inverse
+veriance) $\beta$:
+
+$$p(t | X, W, \beta) = N(t | y(X, W), \beta^{-1})$$
+
+The optimal prediction under squared loss (see the bias-variance section) is the
+conditional mean:
+
+$$\mathbb{E}[t | X] = \int t p(t | X, W, \beta) dt = y(X, W)$$
+
+where $y(X, W)$ is unimodal.
+
+Consider a dataset of input $X = \{x_1, ..., x_N\}$ with targets $T=(t_1, ...,
+t_N)^T$, drawn independently. The probability of observing $t$ given $X, W$ and
+$\beta$ is the likelihood:
+
+$$p(T | X, W, \beta) = \prod_{n=1}^N N(t_n | W^T\phi(x_n), \beta^{-1})$$
+
+We are choosing the values $W, \beta$ to improve the probability. We now take
+the logarithm:
+
+TODO
+
+The gradient of the log lihelihood with respect to $W$ is:
+
+$$\nabla_W \ln p(T | W, \beta) = \beta \sum_{n=1}^N (t_n - W^T\phi(x_i))\phi(x_i)$$
+
+Setting the gradient to zero:
+
+$$0 = \sum_{n=1}^N t_n TODO$$
+
+TODO
+
+$$\Phi^T\Phi W = \Phi^T T$$
+
+Solving for $W$ we obtain:
+
+$$W_{ML} = (\Phi^T \Phi)^{-1} \Phi^T T$$
+
+where.. TODO
