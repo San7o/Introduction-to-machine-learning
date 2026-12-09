@@ -5735,7 +5735,9 @@ Some exercises on real datasets.
 
 In this first exercise, we use the Bayes theorem for spam detection. We
 can use the dataset from the UC Irvine dataset
-(\path{https://archive.ics.uci.edu/dataset/228/}).
+(\path{https://archive.ics.uci.edu/dataset/228/}). The dataset is
+composed of 5575 messages, tagged according being legitimate ham (4,827,
+86.6\%) or spam (747, 13.4\%).
 
 Consider the following probability:
 
@@ -5755,7 +5757,7 @@ Estimated from data as \ldots{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-diesase \(D\) & message in spam \(S\) & \\
+disease \(D\) & message in spam \(S\) & \\
 prior \(Pr(D)\) & \(Pr(S)\) & fraction of spam \\
 sensitivity \(Pr(+ | D)\) & \(Pr("free" | S)\) & fraction of spam
 containing ``free'' \\
@@ -6050,24 +6052,34 @@ TODO
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
-\subsection{Regression}\label{regression}
+\section{Linear models of regression}\label{linear-models-of-regression}
 
-\subsubsection{Linear basis}\label{linear-basis}
+We are now studying the problem \emph{regression}: given an input \(x\),
+find a real value:
+
+\[f: \mathbb{R}^d \rightarrow \mathbb{R}\]
+
+\subsection{Linear basis}\label{linear-basis}
 
 We consider models obtained as a linear combination of non-linear
-functions of the input:
+functions of the input in the form:
 
 \[y(x, W) = w_0 + \sum_{j=0}^{M-1} w_j \phi_j (x)\]
 
-where the \(\phi_i\) are known as basis functions. \(M\) is the total
-number of parameters. THe parameter \(w_0\) allows for any fixed offset
-in the data and is called the bias parameter. It is convenient to define
-a dymmy basis function \(\phi_0(x)=1\) for any x, so that:
+where the \(\phi_i\) are known as \emph{basis functions}. \(M\) is the
+total number of parameters. The parameter \(w_0\) allows for any fixed
+offset in the data and is called the \emph{bias} parameter. It is
+convenient to define an additional dummy basis function \(\phi_0(x)=1\)
+for any x, so that:
 
 \[y(x, W) = W^T \phi(X)\]
 
-Depending of \(\phi(x)\) base we have different properties; it is used
-to morph the space, introducing non-linearity. Example functions are:
+where \(W = (w_0, ..., w_{M-1})^T\) and
+\(\Phi = (\phi_0, ..., \phi_{M-1})^T\) so the overall matrix size is
+\((M \times 1)^T \cdot (M \times 1) = (1 \times 1)\). By using nonlinear
+basis functions, we allow the function \(y(x, W)\) to be a non-linear
+function of the input vector \(x\). Depending of \(\phi(x)\) base we
+have different properties; Example functions are:
 
 \begin{itemize}
 \item
@@ -6084,15 +6096,18 @@ It is mandatory that there functions are continuous, so that we can
 optimize them. \(\mu_j\) governs the location of the basis function,
 \(s\) its scale; \(\sigma(a) = \frac{1}{(1+e^{-a})}\) is the logistic
 sigmoid. Since \(tanh(a) =
-2\sigma (2a) = 1\), combinations of sigmoids are also combinations of
+2\sigma(2a) - 1\), combinations of sigmoids are also combinations of
 tanh functions. Other options: Fourier bases, splines, wavelets.
 
 With the polynomial basis, the edges at the far left or right of the
-estimated polynomial go wherever they want; the polynomial is ``global''
-(TODO: intuition). In the gaussian case, intuitively we are changing the
-value when it is close to the mean, which is a sort of ``activation
-function''; the gaussian is ``global''. The sigmoidal behaves similarly
-to an ``if then'' statement.
+estimated polynomial go wherever they want; the polynomial is
+``global'': a global basis function does not die down as \(x\) gets
+large, and changing a weight affects the whole curve across the domain
+and outside the edges of the training data. In the gaussian case,
+intuitively we are changing the value when it is close to the mean,
+which is a sort of ``activation function''; the gaussian is ``local'',
+leaving far-away regions undisturbed. The sigmoidal behaves similarly to
+an ``if then'' statement.
 
 TODO: simpson's paradox
 
@@ -6117,7 +6132,7 @@ To choose a basis:
 \item
   sigmoid: thresholds and regimes
 \item
-  Gaussian: local structrue
+  Gaussian: local structure
 \end{itemize}
 
 \begin{enumerate}
@@ -6134,7 +6149,7 @@ To choose a basis:
   cross-validation.
 \end{enumerate}
 
-\subsubsection{Probabilistic Model of the
+\subsection{Probabilistic Model of the
 Targets}\label{probabilistic-model-of-the-targets}
 
 We assume that the target \(t\) is given by a deterministic function
@@ -6142,45 +6157,608 @@ We assume that the target \(t\) is given by a deterministic function
 
 \[t = y(x, w) + \epsilon\]
 
-where \(\epsilon\) is a zero-mean Gaussian random bariable with
+where \(\epsilon\) is a zero-mean Gaussian random variable with
 precision (inverse veriance) \(\beta\):
 
-\[p(t | X, W, \beta) = N(t | y(X, W), \beta^{-1})\]
+\[\epsilon \sim N(0, \beta^{-1})\]
+
+So the probability of \(t\) behaves like a Gaussian shifted by the mean
+value of \(y(X, W)\):
+
+\[p(t | X, W, \beta) =  y(X, W) + N(0, \beta^{-1}) = N(t | y(X, W), \beta^{-1})\]
 
 The optimal prediction under squared loss (see the bias-variance
 section) is the conditional mean:
 
 \[\mathbb{E}[t | X] = \int t p(t | X, W, \beta) dt = y(X, W)\]
 
-where \(y(X, W)\) is unimodal.
+where \(y(X, W)\) is unimodal, which may be inappropriate for some
+applications.
 
-Consider a dataset of input \(X = \{x_1, ..., x_N\}\) with targets
-\(T=(t_1, ...,
-t_N)^T\), drawn independently. The probability of observing \(t\) given
-\(X, W\) and \(\beta\) is the likelihood:
+Now consider a dataset of input \(X = \{x_1, ..., x_N\}\) with target
+values \(T=(t_1, ..., t_N)^T\), drawn independently. The probability of
+observing \(t\) given \(X, W\) and \(\beta\) is the likelihood:
 
 \[p(T | X, W, \beta) = \prod_{n=1}^N N(t_n | W^T\phi(x_n), \beta^{-1})\]
 
 We are choosing the values \(W, \beta\) to improve the probability. We
 now take the logarithm:
 
-TODO
+\[\ln p(T | W, \beta) = \sum_{n-1}^N \ln N (t_n | W^T \phi(x_n), \beta^{-1})\]
 
-The gradient of the log lihelihood with respect to \(W\) is:
+\[ = \frac{N}{2}\ln \beta - \frac{N}{2} \ln (2\pi) - \beta E_D(W)\]
+
+where the sum-of-squares error function is defined by:
+
+\[E_D(W) = \frac{1}{2}\sum_{n=1}^N \{ t_n - W^T\phi(x_n) \}^2\]
+
+Having written down the likelihood function, we can use maximum
+likelihood to determine \(w\) and \(\beta\). Consider first the
+maximisation with respect to \(W\). The gradient of the log likelihood
+with respect to \(W\) is:
 
 \[\nabla_W \ln p(T | W, \beta) = \beta \sum_{n=1}^N (t_n - W^T\phi(x_i))\phi(x_i)\]
 
 Setting the gradient to zero:
 
-\[0 = \sum_{n=1}^N t_n TODO\]
-
-TODO
-
-\[\Phi^T\Phi W = \Phi^T T\]
+\[0 = \sum_{n=1}^N t_n \phi(x_n)^T - W^T (\sum_{n=1}^N \phi(x_n) \phi(x_n)^T)\]
 
 Solving for \(W\) we obtain:
 
 \[W_{ML} = (\Phi^T \Phi)^{-1} \Phi^T T\]
 
-where.. TODO
+which are known as the normal equations for the least squares problem.
+Here \(\Phi\) is an \(N\times M\) matrix, called the design matrix,
+whose elements are given by \(\Phi_{nj} = \phi_j(x_n)\), so that:
+
+\[
+\mathbf{\Phi} = 
+\begin{pmatrix}
+\phi_0(\mathbf{x}_1) & \phi_1(\mathbf{x}_1) & \cdots & \phi_{M-1}(\mathbf{x}_1) \\
+\phi_0(\mathbf{x}_2) & \phi_1(\mathbf{x}_2) & \cdots & \phi_{M-1}(\mathbf{x}_2) \\
+\vdots & \vdots & \ddots & \vdots \\
+\phi_0(\mathbf{x}_N) & \phi_1(\mathbf{x}_N) & \cdots & \phi_{M-1}(\mathbf{x}_N)
+\end{pmatrix}.
+\]
+
+\(\Phi(x_n)\) is a column vector of basis function evaluated at a single
+observation of size \(M\times 1\). So the overall dimension of
+\(W_{ML}\) is \((N
+\times M)^T \cdot (N \times M) \cdot (N\times M)^T \cdot (N \times 1) = (M \cdot
+1)\).
+
+The quantity:
+
+\[\dagger{\Phi} \equiv (\Phi^T\Phi)^{-1}\Phi^T\]
+
+is known as the \emph{Moore-Penrose pseudo-inverse} of \(\Phi\): it
+generalizes the inverse to non-square matrices. Intuition: an
+endomorphism is a function that maps a point from one space to itself,
+such as \(N\times N\) matrix; an isomorphism is a transformation from
+one space to another, such as a \(N \times
+M\) matrix; this inverse of this transformation is the inverse
+\(M \times N\) matrix. In general, we cannot take the inverse of a non
+square matrix, so we take the inverse of a
+\((N \times M) \cdot (M \times N) = (N \times N)\) which is square
+(\(\Phi^T\Phi\)). Then we multiply it by \(\Phi^T\) to get a
+\((N \times N)
+\cdot (N \times M) = (N \times M)\); using the property
+\((AB)^{-1} B^{-1}A^{-1}\) we see that
+\(\dagger{\Phi} \equiv \Phi^{-1}\).
+
+Making the bias parameter \(w_0\) explicit, the error function becomes:
+
+\[E_D(W) = \frac{1}{2}\sum_{n=1}^N (t_n - w_0 - \sum_{j=1}^{M-1} w_j \phi_j (x_n))^2\]
+
+Setting the derivative with respect to \(w_0\) to zero and solving for
+\(w_0\) we obtain:
+
+\[w_0 = \bar{t} - \sum_{j=1}^{M-1} w_j \bar{\phi_j} \qquad \bar{t} = \frac{1}{N} \sum_{n=1}^N t_n \qquad \bar{\phi_j} = \frac{1}{N}\sum_{n=1}^N \phi_j(x_n)\]
+
+The bias compensates for the difference between the average target
+\(\bar{t}\) and the weighted average of the basis function
+\(w_j \bar{\phi_j}\), where \(\phi_j\) is the proposed solution.
+
+Maximising the log likelihood with respect to \(\beta\) gives:
+
+\[\frac{1}{\beta_{ML}} = \frac{1}{N} \sum_{n=1}^N (t_n - W_{ML}^T \phi(x_n))^2\]
+
+The noise variance is the residual variance o the targets around the
+regression function.
+
+There is an hidden assumption here, which is that the error in
+\(t = y(X, W) +
+\epsilon\) follows a normal distribution, such that the mean of the
+error is also a gaussian.
+
+\subsection{Geometry of Least Squares}\label{geometry-of-least-squares}
+
+We can consider a geometrical interpretation of the least-squares
+solution. Consider an \(N\)-dimensional space whose axes are given by
+the \(t_n\), so that \(T
+= (t_1, ..., t_N)^T\) is a vector in this space. Each basis function
+\(\Phi_j(x_n)\), evaluated at the \(N\) data points, can also be
+represented as a vector in the same space, denoted by \(\phi_j\). Note
+that \(\phi_j\) corresponds to the \(j^{th}\) column of \(\Phi\),
+whereas \(\phi(x)n)\) corresponds to the \(n^{th}\) row of \(\Phi\). If
+the number \(M\) of basis functions is smaller than the number \(N\) of
+data points, then the \(M\) vectors \(\phi_j(x_n)\) will span a linear
+subspace \(S\) of dimensionality \(M\). We define \(Y\) to be an
+\(N\)-dimensional vector whose \(n^{th}\) element is given by
+\(y(x_n, W)\), where \(n=1, ..., N\). Because \(Y\) is an arbitrary
+linear combination of the vectors \(\phi_j\), it can live anywhere in
+the \(M\)-dimensional subspace. The sum-of-squares error is then equal
+(up to a factor of 1/2) to the squared Euclidean distance between \(Y\)
+and \(T\). This the least-squares solution for \(W\) corresponds to that
+choice of \(Y\) that lies in subspace \(S\) and that is closest to
+\(T\). Intuitively, we anticipate that this solution corresponds to the
+orthogonal projection of \(T\) onto the subspace \(S\). This is indeed
+the case, as can easily be verified by nothing that the solution for
+\(Y\) is given by \(\Phi W_{ML}\), and then confirming that this takes
+the form of an orthogonal projection.
+
+When two basis function are (nearly) collinear, \(\Phi^T \Phi\) is close
+to singular and \(W_{ML}\) can have huge, unstable components. Never
+compute \((\Phi^T
+\Phi)^{-1}\) explicitly: solve the linear system, or better compute the
+pseudo-inverse with the QR or singular value decomposition (SVD) of
+\(\Phi\). With the SVD \(\Phi = U \Sigma V^T\) TODO
+
+\subsection{Sequential learning}\label{sequential-learning}
+
+The closed-form solution processes the whole data set at once. When the
+data set is very large, or data arrive as a stream, it is worthwhile to
+use sequential (or on-line) algorithms. We can apply the technique of
+\emph{stochastic gradient descent} (SGD); if the error function is a sum
+over data points. \(E = \sum_n
+E_n\), we update the parameters after each data point:
+
+\[W^{(\rho + 1)} = W^{(\rho)} - \nu \nabla E_n\]
+
+where \(\rho\) is the iteration number and \(\nu\) the learning rate
+parameter.
+
+The value of \(W\) is initialized to some starting vector \(W^{(0)}\).
+For the case of the sum-of-squares error function, this gives:
+
+\[W^{(\rho + 1)} = W^{(\rho)} + \nu (t_n - W^{(\rho)^T} \phi_n) \phi_n\]
+
+where \(\phi_n = \phi(x_n)\). This is known as the
+\emph{least-mean-squares} or the LMS algorithm.
+
+The value of \(\nu\) needs to be chosen with care to ensure that the
+algorithm converges:
+
+\begin{itemize}
+\item
+  small \(\nu\): smooth but slow convergence
+\item
+  large \(\nu\): fast at first, then the error keeps jumping around the
+  minimum
+\item
+  in practice \(\nu\) is decreased over time, as in the Robbins-Monro
+  conditions
+\end{itemize}
+
+\subsection{Regularized least squares}\label{regularized-least-squares}
+
+To limit over-fitting, we add a regularisation term to the error
+function:
+
+\[E_D(W) + \lambda E_W(W)\]
+
+where \(\lambda\) is the regularization coefficient that controls the
+relative importance of the data-dependent error \(E_D(W)\) and the
+regularization term \(E_W(W)\). One of the simplest choices is the
+squared norm of the weights:
+
+\[E_W(W) = \frac{1}{2} W^TW\]
+
+which, with the sum-of-squares error, gives the total error function
+
+\[\frac{1}{2}\sum_{n=1}^N (t_n - W^T\phi(x_n))^2 + \frac{\lambda}{2} W^TW\]
+
+In machine learning this is called weight decay; in statistic, this is
+called ridge regression or parameter shrinkage. We want to minimize
+this. The total error is still a quadratic function of \(W\); setting
+the gradient to zero, and solving for \(W\), we obtain:
+
+TODO
+
+and therefore:
+
+\[W = (\lambda I + \Phi^T \Phi)^{-1}\Phi^T T\]
+
+\begin{itemize}
+\item
+  for \(\lambda >0, \lambda I + \Phi ...\) TODO is always invertible
+  TODO
+\item
+  TODO
+\item
+  TODO
+\end{itemize}
+
+We can consider a more general form of regulariser:
+
+\[\frac{\lambda}{2} \sum_{j=1}^M |w_j|^q\]
+
+\begin{itemize}
+\item
+  \(q=2\): the quadratic regulariser (ridge)
+\item
+  \(q=1\) the lasso (least absolute shrinkage and selection operator
+\item
+  For \(q<1\) the region is not convex and optimisation becomes hard
+\end{itemize}
+
+Minimising the regularised error is equivalent (Lagrange multipliers) to
+minimising \(E_D(W)\) subject to \(\sum_j |w_j|^q \le \nu\), for an
+\(\nu\) that depends on \(\lambda\).
+
+\subsection{Multiple outputs}\label{multiple-outputs}
+
+We may want to predict \(K > 1\) target variables, collected in a vector
+\(T\). This could be done by introducing a different set of basis
+functions for each component of \(T\), leading to multiple, independent
+regression problems. However, a more interesting, and more common,
+approach is to use the same set of basis function to model all of the
+components of the target vector so that
+
+\[y(x, W) = W^T \phi(x)\]
+
+where:
+
+\begin{itemize}
+\item
+  \(y(x, W)\) is a \(K\)-dimensional column vector
+\item
+  \(W\) is an \(M\times K\) matrix of parameters
+\item
+  \(\phi(x)\) is an \(M\)-dimensional column vector with
+  \(\phi_0(x) = 1\)
+\end{itemize}
+
+We assume an isotropic Gaussian conditional distribution for the target
+vector:
+
+\[p(T | X, W, \beta) = N(t | W^T \phi(X), \beta^{-1}I)\]
+
+Given inputs \(x_1, ..., x_N\) and targets \(t_1, ..., t_N\) collected
+as the rows of the \(N\times K\) matrix \(T\):
+
+\[\ln p(T | X, W,\beta) = \sum_{n=1}^N \ln N(t_n | W^T \phi(x_n), \beta^{-1}I)\]
+
+\[ = \frac{NK}{2} \ln (\frac{\beta}{2\pi}) -\frac{\beta}{2} \sum_{n=1}^N ||t_n -
+W^T \phi(x_n)||^2\]
+
+We can maximise this function with respect to \(W\), giving:
+
+\[W_{ML} = (\Phi^T \Phi)^{-1} \Phi^T T\]
+
+If we examine this result for each target variable \(t_k\), we have:
+
+\[w_k = (\Phi^T \Phi)^{-1}\qquad  \Phi^T T_k = \dagger{\Phi} T_k\]
+
+where \(T_k\) is an \(N\)-dimensional column vector with components
+\(t_{nk}\) for \(n=1, ..., N\). Thus the solution to the regression
+problem decouples between the different target variables, and we need
+only compute a single pseudo-inverse matrix \(\dagger{\Phi}^T\), which
+is shared by all of the vectors \(W_k\).
+
+The extension to general Gaussian noise distributions having arbitrary
+covariance matrices is straightforward. Again, this leads to a
+decoupling into \(K\) independent regression problems. This result is
+unsurprising because the parameters \(W\) define only the mean of the
+Gaussian noise distribution, and we know that the maximum likelihood
+solution for the mean of a multivariate Gaussian is independent of the
+covariance.
+
+\subsection{The Bias-Variance
+Decomposition}\label{the-bias-variance-decomposition}
+
+A very flexible model fits the training data almost perfectly; a very
+simple one does not. Yet both can perform badly on new data, for
+different reasons. What are these reasons, precisely?
+
+TODO
+
+A loss function \(L(t, y(x))\) measures the cost of predicting \(y(x)\)
+when the true value is \(t\).
+
+The expected loss is:
+
+\[\mathbb{E}[L] = \int \int L(t, y(x)) p(x, t) dx dt\]
+
+and the goals is to choose \(y(x)\) so as to minimise \(\mathbb{E}[L]\).
+
+A common choice is the squared loss \(L(t, y(x)) = (y(x) - t)^2\), for
+which (adding and subtracting \(\mathbb{E}[t | x]\) inside the square):
+
+\[\mathbb{E}[L] = \int (y(x) - \mathbb{E}[t | x])^2 p(x) dx + \int \int
+(\mathbb{E}[t | x] - t)^2 p(x, t) dx dt\]
+
+Let \(h(x)\) be the conditional expectation, also called the regression
+function:
+
+\[h(x) = \mathbb{E}[t | x] = \int t p(t | x) dt\]
+
+The expected squared loos becomes:
+
+\[\mathbb{E}[L] = \int (y(x) - h(x))^2 p(x) dx + \int \int (h(x) -t)^2 p(x, t)
+dx dt\]
+
+\begin{itemize}
+\item
+  the second term does not depend on \(y(x)\): it is due to the
+  intrinsic noise in the data and is the minimum achievable expected
+  loss
+\item
+  The first term depends on our choice of \(y(x)\), and is minimised (it
+  becomes zero) by \(y(x) = h(x)\)
+\end{itemize}
+
+With an unlimited supply of data (and computational resources), we could
+find \(h(x)\) to any desired accuracy. In practice we have a data set
+\(D\) wich a finite number \(N\) of points: we do not know \(h(x)\)
+exactly.
+
+A thought experiment (the frequentist view of the uncertainty of \(y\)):
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Imagine a large TODO
+\end{enumerate}
+
+TODO
+
+\[\{y(X; D) - h(x)\}^2\]
+
+For a particular data set \(D\), we take its average over the ensemble
+of data sets. If we add and subtract the quantity
+\(\mathbb{E}_D [y(x; D)]\) inside the braces, and then expand, we
+obtain:
+
+\[\{ y(X; D) - \mathbb{E}_D[y(X;D)] + \mathbb{E}_D[y(X;D)] -h(x) \}^2\]
+
+\[= \{ y(X; D) - \mathbb{E}_D[y(X;D)] \}^2 + \{ \mathbb{E}_D[y(X;D)] -h(x) \}^2\]
+
+\[+2 \{ y(X; D) - \mathbb{E}_D[y(X;D)]\} \{ \mathbb{E}_D[y(X;D)] -h(x) \}\]
+
+We now take the expectation of this expression with respect to \(D\) and
+note that the final term will vanish, giving:
+
+\[\mathbb{E}_D [\{ y(x; D) - h(x) \}^2] = \{ \mathbb{E}_D[ y(x; D) - h(x)] \}^2
++ \mathbb{E}_D[ \{ y(x; D) - \mathbb{E}_D[ y(x; D) ] \}^2 ]\]
+
+We see that the expected squared difference between \(y(x; D)\) and the
+regression function \(h(x)\) can be expressed as the sum of two terms.
+The first term, called the squared \emph{bias}, represents the extent to
+which the average prediction over all data sets differs from the desired
+regression function. The second term. called the \emph{variance},
+measures the extent to which the solutions for individual data sets vary
+around their average, and hence this measures the extent to which the
+function \(y(x; D)\) is sensitive to the particular choice of data set.
+
+\[expected\ loss = (bias)^2 + variance + noise\]
+
+where
+
+\[(bias)^2 = \int \{ \mathbb{E}_D[y(x; D)] - h(x) \}^2 p(x) dx\]
+
+\[variance = \int \mathbb{E}_D[ \{ y(x; D) - \mathbb{E}_D [y(x; D)] \}^2 ] p(x)dx\]
+
+\[noise = \int \{ h(x) - t \}^2 p(x, t) dx dt\]
+
+Our goals is to minimize the expected loss, which we have decomposed
+into the sum of a (squared) bias, a variance, and a constant noise term.
+
+TODO: explain the intuition of the picture of many lines: we train many
+models with different sets of inputs form the dataset, then we calculate
+the mean.
+
+The average prediction is estimated from:
+
+\[\bar{y} (x) = \frac{1}{L} \sum_{j=1}^L y^{(l)}(x)\]
+
+and the integrated squared bias and integrates variance are then given
+by:
+
+\[(bias)^2 = \frac{1}{N} \sum_{n=1}^N \{ \bar{y}(x_n) - h(x_n) \}^2\]
+
+\[variance = \frac{1}{N}\sum_{n=1}^N \frac{1}{L}\sum_{l=1}^L \{ y^{(l)}(x_n) - \bar{y}(x_n) \}^2\]
+
+where the integral over \(x\) weighted by the distribution \(p(x)\) is
+approximated by a finite sum over data points drawn from that
+distribution.
+
+Intuition: when we measure samples for \(x\) to find a function
+\(h(x)\), which we assume have a gaussian error, so we are measuring
+\(t = h(x) + N(0, \sigma^2)\). What we do is to calculate the mean of
+\(t\) which is the same as the mean of \(h(x)\). We should do the same
+for points close to \(x\).
+
+In the example of the Iris dataset, we have very different results based
+on the basis of choice:
+
+\begin{itemize}
+\item
+  The unregularised cubit bias (\(M = 20, N = 30\)) has an enormous
+  variance (2.27): each training set gives a completely different fit
+\item
+  Ridge with \(\lambda = 3\) cuts the variance to 0.022, paying only a
+  little of bias: the total drops from 2.39 to 0.107
+\item
+  The quadratic basis has lower bias than the linear one, but its extra
+  variance makes it worse overall with only 30 flowers
+\item
+  The switch \(\times\) linear basis has both the lowest bias and a low
+  variance (total 0.083): a basis that matches the structure of the data
+  is the best way to beat the trade-off
+\end{itemize}
+
+\subsection{Bayesian Linear
+Regression}\label{bayesian-linear-regression}
+
+We can use bayesian treatment to estimate a full distribution over
+\(W\). This allows us to use a measure of confidence (unlike maximum
+likelihood).
+
+The likelihood \(p(T  | W)\) is the exponential of a quadratic function
+of \(W\): the conjugate prior is a Gaussian
+
+\[p(W) = N(W | m_0, S_0)\]
+
+for some mean \(m_0\) and covariance \(S_0\) (we treat \(\beta\) as
+known).
+
+Using Bayes' theorem for Gaussian variables, the posterior is also
+Gaussian:
+
+\[p(W | T) = N(W | m_N, S_N) \qquad m_N = S_N(S_0^{-1} m_0 + \beta \Phi^T T)
+\qquad S_N^{-1} = S_0^{-1} + \beta \Phi^T \Phi\]
+
+so the posterior is a Gaussian, and its mode coincides with its mean
+\(W_{MAP} =
+m_N\). For an infinitely broad prior
+\((S_0 = \alpha^{-1} I, \alpha \rightarrow 0), m_N \rightarrow W_{ML}\).
+With \(N=0\) data points, the posterior is the prior.
+
+Consider the zero-mean isotropic prior
+\(p(W | \alpha) = N(W | 0, \alpha^{-1}
+I)\). Then
+
+\[m_N = \beta S_N \Phi^T  \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi T\]
+
+The log of the posterior is:
+
+\[\ln p(W | T) = - \frac{\beta}{2} \sum_{n=1}^N (t_n - W^T \Phi(x_n))^2 -
+\frac{\alpha}{2} W^T W + const\]
+
+Maximisation of this posterior distribution with respect to \(w\) is
+therefore equivalent to the minimization of the sum-of-squares error
+function with the addition of a quadratic regularization term, with
+regularization term \(\lambda / 2 W^T W\) and
+\(\lambda = \alpha / \beta\).
+
+So the sequential learning looks like this:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Prior \(N(m_0, S_0)\)
+\item
+  Observe \((x_1, t_1)\)
+\item
+  Posterior \(N(m_1, S_1)\)
+\item
+  observe \((x_2, t_2)\)
+\item
+  Posterior \(N(m_2, S_2)\)
+\item
+  \ldots{}
+\end{enumerate}
+
+\[S_N^{-1} = S_{N-1}^{-1} + \beta \Phi_N \Phi^T_N \qquad m_N = S_N (S_{N-1}^{-1} m_{N-1} + \beta \Phi_N t_N)\]
+
+For a new input \(x\) we integrate over the posterior:
+
+\[p(t | X, T) = \int p(t | X, W) p(W |T) dw = N(t | m_N^T \Phi(x), \sigma_N^2 (x))\]
+
+\[\sigma_N^2 (x) = \frac{1}{\beta} + \Phi(x)^T S_N \Phi(x)\]
+
+\section{Linear Models for
+Classification}\label{linear-models-for-classification}
+
+From a mathematical point of view, classification is a special case of
+regression: we want to map a datapoint in an integer instead of a real.
+
+The goal of \emph{classification} is to take an input vector \(x\) and
+assign it to one of \(K\) discrete classes \(C_1, ..., C_K\). In the
+most common scenario the classes are \emph{disjoint}: each input belongs
+to one and only one class. The input space is divided into
+\emph{decision regions} \(R_1, ..., R_K\), one per class. The boundaries
+between the regions are called \emph{decision boundaries} or
+\emph{decision surfaces}.
+
+We are considering decision surfaces as linear function of the input
+\(x\): they are \((D-1)\)-dimensional hyperplanes within the
+\(D\)-dimensional input space. Data sets whose classes can be separates
+exactly bu linear decision surfaces are said to be \emph{linearly
+separable}.
+
+TODO: arrive at the following formula with bishop
+
+\[y(x) = f(W^T X + w_0)\]
+
+There are different ways to build a classifier:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Discriminant function: maps \(x\) directly to a class; no
+  probabilities
+\item
+  Generative model: learn how each class generates the data, then apply
+  Bayes' theorem
+\item
+  Discriminative model: learn the posterior \(p(C_k, x)\) directly
+\end{enumerate}
+
+With the posterior we can also reject doubtful inputs, use different
+costs for different errors, and correct for changed class frequencies.
+
+\paragraph{Representing the target}\label{representing-the-target}
+
+Labels must be turned into numbers. The convention depends on the
+method:
+
+\begin{itemize}
+\item
+  binary: \(t\in \{ 0, 1 \}\), with \(t = 1\) to \(C_1\); used by
+  probabilistic models
+\item
+  signed: \(y \in \{ -1, + 1 \}\), with \(t = + 1\) for \(C_1\); used by
+  perceptron
+\item
+  1-of-k: \(T \in \{ 0, 1 \}^K\), only \(t_k = 1\) for \(C_k\); used by
+  \(K > 2\) classes
+\end{itemize}
+
+\paragraph{Discrimant classes}\label{discrimant-classes}
+
+The simplest linear discrimination function takes a linear function of
+the input vector:
+
+\[y(x) = W^T X + w_0\]
+
+where \(W\) is the \emph{weight vector} and \(w_0\) is the \emph{bias}
+(not in the statistical sense seen before). We assign \(x\) to \(C_1\)
+of \(y(x) \ge 0\), and to \(C_2\) otherwise. The decision boundary is
+defined by \(y(x) = 0\): a \((D-1)\)-dimensional hyperplane. The
+quantity \(-w_0\) acts as a threshold: \(x\) belongs to \(C_1\) when the
+weighted sum \(W^T X\) is at least \(-w_0\).
+
+Take two points \(x_A\) and \(x_B\) on the decision surface, so that
+\(y(x_A) = y(x_B) = 0\). Then:
+
+\[0 = y(x_A) - y(x_B) = (W^T x_A + w_0) - (W^T x_B + W_0) = W^T(x_A - x_B)\]
+
+The vector \(x_A - x_B\) lies in the surface, and it is arbitrary: \(W\)
+is orthogonal to every vector lying in the decision surface.
+
+\begin{itemize}
+\item
+  \[\| w \| = \sqrt{\sum_i w_i^2}\] is the length of \(w\)
+\item
+  The inner product is a scalar, \(W^T x = \| W \| \| X\| \cos \theta\)
+  which tells how much \(X\) points in the direction of \(W\).
+\item
+  Dividing by \(\| W \|\) we get the (signed) length of the
+  \emph{projection} of \(x\) on the direction of \(W\):
+\end{itemize}
+
+\[\frac{W^T X}{\| W \|} = \| X \| \cos \theta\]
 \end{document}
