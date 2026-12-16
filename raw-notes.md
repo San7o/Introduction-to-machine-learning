@@ -783,14 +783,15 @@ otherwise. The decision boundary is defined by $y(x) = 0$: a $(D-1)$-dimensional
 hyperplane. The quantity $-w_0$ acts as a threshold: $x$ belongs to $C_1$ when
 the weighted sum $W^T X$ is at least $-w_0$.
 
-Take two points $x_A$ and $x_B$ on the decision surface, so that $y(x_A) = y(x_B) = 0$. Then:
+We can give a geometrical interpretation to this. Take two points $x_A$ and
+$x_B$ on the decision surface, so that $y(x_A) = y(x_B) = 0$. Then:
 
 $$0 = y(x_A) - y(x_B) = (W^T x_A + w_0) - (W^T x_B + W_0) = W^T(x_A - x_B)$$
 
 The vector $x_A - x_B$ lies in the surface, and it is arbitrary: $W$ is
 orthogonal to every vector lying in the decision surface.
 
-- $$\| w \| = \sqrt{\sum_i w_i^2}$$ is the length of $w$
+- $\| w \| = \sqrt{\sum_i w_i^2}$ is the length of $w$
 
 - The inner product is a scalar, $W^T x = \| W \| \| X\| \cos \theta$ which
   tells how much $X$ points in the direction of $W$.
@@ -799,3 +800,214 @@ orthogonal to every vector lying in the decision surface.
   the direction of $W$:
 
 $$\frac{W^T X}{\| W \|} = \| X \| \cos \theta$$
+
+From the origin. If $x$ is on the surface, $W^T x = -w_0$, so its projection on
+$W$ is:
+
+$$\frac{W^TX}{\|W\|} = -\frac{w_0}{\|W\|}$$
+
+For any point $x$. Let $x_{\bot}$ be its orthogonal projection on the surface:
+
+$$x = x_{\bot} + r \frac{W}{\|W\|}$$
+
+Multiply by $W^T$ and add $w_0$:
+
+$$W^T X + w_0 = W^T x_{\bot} + r \frac{W^TW}{\|W\|} \implies r = \frac{y(x)}{\|W\|}$$
+
+To classify, we can check if the distance between a point and the hyperplane is
+positive or negative. Now, it is sometimes convenient to use a more compact
+notation in which we introduce an additional dummy "input" value $x_0 = 1$ and
+we define $\tilde{W} = (w_0, W)$ and $\tilde{X} = (x_0, X)$ so taht:
+
+$$y(x) = \tilde{W}^T \tilde{X}$$
+
+In this case, the decision surfaces are $D$-dimensional hyperplanes passing
+through the origin of the $D+1$-dimensional expanded input space.
+
+#### Multiple classes
+
+Now consider the extension of linear discriminants to $K > 2$ classes. We might
+be tempted to build a $K$-class discriminant by combining a number of two-class
+discriminant functions. Howver, this leads to some serious difficulties.
+
+Consider the use of $K-1$ classifiers each of which solves a two-class problem
+of separating points in a particular class $C_k$ from points not in that class.
+This is known as a _one-versus-the-rest_ classifier.
+
+- _one-versus-the-rest_: TODO
+
+- _one-versus-one_: TODO
+
+- _A single K-class machine_: has no ambiguous region
+
+#### Least squares classification
+
+We avoid ambiguity with a single discriminant made of $K$ linear functions:
+
+$$y_k(x) = W^T_k X + w_{k0} \qquad k = 1, ..., K$$
+
+and assigning $X$ to class $C_k$ if $y_k(X) > y_j(X)$ for all $j \ne k$: the
+largest score wins. The decision boundary between $C_k$ and $C_j$ is given by
+$y_k(X) - y_j(X)$, i.e. by the hyperplane:
+
+$$(w_k - w_j)^T X + (w_{k0} - w_{j0}) = 0$$
+
+which has the same form (and the same geometry) as the two-class case.
+
+- Only the differences between the weight vectors matter: adding the same vector
+  to all the $w_k$ does not change the decisions
+
+- For $K=2$ we recover a single function $y(x) = y_1(x) - y_2(x)$
+
+#### The decision regions are convec
+
+Claim: if $x_A$ and $x_B$ lie in $\mathbb{R}_k$, every point of the segment
+between them,
+
+$$\hat{x} = \lambda x_A + (1 - \lambda) x_B\qquad 0 \le \lambda \le 1$$
+
+also lies in $\mathbb{R}_k$.
+
+Proof: By linearity, for every class $j$:
+
+$$y_j(\hat{x}) = \lambda y_j (x_A) + (1 _ \lambda) y_j (x_B)$$
+
+Both points are in $\mathbb{R}_k: y_k(x_A) > y_j(x_A)$ and $y_k(x_B) > y_j (x_B)$ for all $j \ne k$. Therefore:
+
+$$y_k(\hat{x}) > y_j(\hat{x})\ \forall j \ne k \implies \hat{x} \in
+\mathbb{R}_k$$
+
+The regions are therefore connected and convex: a linear machine cannot
+represent a class made of two separate groups, or a class that surrounds another
+one (unless we change the features).
+
+## Least squares for classification
+
+We know how to fit linear functions to targets: least squares. Each class $C_k$
+has its own linear model, $y_k(x) = W_k^T X + w_{k0}$, and we group them
+together:
+
+$$y(x) = \tilde{W}^T \tilde{X}$$
+
+where column $k$ of the $(D + 1)\times K$ matrix $\tilde{W}$ is $\tilde{w_k} =
+(w_{k0}, w_k^T)^T$. The targets are the 1-of-K vectors $t_n$.
+
+Least squares approximates the conditional mean $\mathbb{E}[T | X]$. With 1-of-K
+targets:
+
+$$\mathbb{E}[t_k | X] = 1 \cdot p(C_k | X) + 0 \cdot (1 - p(C_k | X)) = p(C_k |
+X)$$
+
+so $y_k(X)$ should approximate the posterior probability of the class.
+
+Given $\{x_n, t_n\}_{n=1}^N$, let $\tilde{X}$ be the $N \times (D + 1)$ matrix
+with rows $\tilde{x}_n^T$, and $T$ the $N \times K$ matrix with rows $t_n^T$.
+The sum-of-squares error is:
+
+$$E_D(\tilde{W}) = \frac{1}{2} \sum_{n=1}^N \| \tilde{W}^T \tilde{x}_n - t_n \|^2 = \frac{1}{2}Tr \{ (\tilde{X} \tilde{W} - T)^T (\tilde{X} \tilde{W} - T) \}$$
+
+The trace (sum of the diagonal elements) adds up, over the classes, the squared
+normals of the columns of the residual matrix. Setting the derivative with
+respect to $\tilde{W}$ to zero:
+
+$$\nabla TODO$$
+
+TODO
+
+Property: If all the training targets satisfy a linear constraint $a^T t_n + b = 0$, then
+the predictions satisfy it too, for any $x: a^T y(x) + b = 0$.
+
+Proof: The constraint says $Ta = -b1$, where $1$ is a vector of $N$ ones. Then
+
+$$y(x)^T a = \tilde{x}^T \tilde{\dagger{X}} Ta = -b\tilde{x}^T \tilde{\dagger{X}}1$$
+
+$\tilde{\dagger{X}}1$ is the least-squares fit of a constant target $1$. The
+first column of $\tilde{X}$ is $1$, so the fit is exact, with bias $1$ an all
+the other weights $0: \tilde{\dagger{X}} 1$ TODO
+
+TODO
+
+#### Why does least squares fail
+
+TODO: mention two examples where this does not work
+
+Least squares is maximum likelihood under the assumption of Gaussian noise on
+the targets. Binary target vectors have a distribution that is far from
+Gaussian.
+
+What we can do is to:
+
+- change the criterion: look for a good boundary directly (Fisher's
+  discriminant, perceptron)
+
+- Change the probabilistic mode: use distributions suited for these problems
+
+### Classification as Dimensionality Reduction
+
+Look at a two-class linear classifier as a projection followed by a threshold:
+
+$$y = W^T X \qquad x\in C_1\ if\ y \ge -w_0, \qquad x\in C_2\ otherwise$$
+
+Going from $D$ dimensions to one loses information: classes that are well
+separated in $\mathbb{R}^D$ may overlap on the line. Fisher's idea (1936) is to
+choose the direction of $W$ for which the projected classes are as separated as
+possible.
+
+#### First Attempt: Separate the Means
+
+Let $N_1$ points be in $C_1$ and $N_2$ in $C_2$. The class mean are:
+
+$$m_1 = \frac{1}{N_1} \sum_{n\in C_1} x_n \qquad m_2 = \frac{1}{N_2} \sum_{n\in
+C_2} x_n$$
+
+and their projections are $m_k = W^T m_k$. We could maximise
+
+$$m_1 - m_2 = W^T(m_1 - m_2)$$
+
+This can be made arbitrarily large by scaling $W$, so we impose $W^T W = 1$.
+With a Lagrange multiplier:
+
+$$\nabla_w[W^T (m_1 - m_2) + \lambda (1 - W^T W)] = (m_1 - m_2) - 2\lambda W = 0
+\implies W \propto m_1 - m_2$$
+
+TODO
+
+We want a large distance between the projected means, and a small spread within
+each class.
+
+Within-class variance: With $y_n = W^T x_n$, the spread of class $k$ is
+
+$$s_k^2 = \sum_{n\in C_k} \sum_{n\in C_k} (y_n - m_k)^2$$
+
+and the total is $s_1^2 + s_2^2$.
+
+Between-class variance: the squared distance of the projected means:
+
+$$(m_1 - m_2)^2$$
+
+The Fisher criteria: TODO
+
+Numerator. Since $m_1 - m_2 = W^T (m_1 - m_2)$
+
+$$(m_1 - m_2)^2 = W^T (m_1 - m_2)(m_1 - m_2)^T W = W^T S_B W$$
+
+Denominator. Since $y_n - m_k = W^T (x_n - m_k)$,
+
+$$s_1^2 + s_2^2 = W^T[ \sum_{n\in C_1} (x_n - m_1)(x_n - m_1)^T + \sum_{n\in C_2} TODO ]$$
+
+TODO
+
+Use $\nabla_w (W^T S W) = 2SW$ (for symmetric $S$) and the quotient ruke:
+
+$$\nabla J = \frac{2S_B W (W^T S_W W) - 2S^WW(W^T S_BW)}{TODO} = TODO$$
+
+TODO
+
+Fisher's criterion gives a direction, not yet a classifier. To obtain one we
+need the threshold $-w_0$ on the projected values:
+
+- halfway TODO
+
+- TODO
+
+- TODO
