@@ -216,31 +216,35 @@ value:
 
 ## Linear basis
 
-We consider models obtained as a linear combination of non-linear functions of
-the input in the form:
+We consider models obtained as a _linear combination_ of _non-linear functions_
+of the input in the form:
 
 $$y(x, W) = w_0 + \sum_{j=0}^{M-1} w_j \phi_j (x)$$
 
 where the $\phi_i$ are known as _basis functions_. $M$ is the total number of
-parameters. The parameter $w_0$ allows for any fixed offset in the data and is
-called the _bias_ parameter. It is convenient to define an additional dummy basis
-function $\phi_0(x)=1$ for any x, so that:
+parameters. Using non-linear function allows to us to model a shape that is not
+limited to an hyperplane; we say that _original varialbes_ $x$ are mapped to the
+_features_ $\phi(x)$ (_feature extraction_). The parameter $w_0$ allows for any
+fixed offset in the data and is called the _bias_ parameter. It is convenient to
+define an additional dummy basis function $\phi_0(x)=1$ for any x, so that we
+have a bias and we can write:
 
 $$y(x, W) = W^T \phi(X)$$
 
-where $W = (w_0, ..., w_{M-1})^T$ and $\Phi = (\phi_0, ..., \phi_{M-1})^T$ so
+where $W = (w_0, ..., w_{M-1})^T$ and $\phi = (\phi_0, ..., \phi_{M-1})^T$ so
 the overall matrix size is $(M \times 1)^T \cdot (M \times 1) = (1 \times 1)$.
 By using nonlinear basis functions, we allow the function $y(x, W)$ to be a
 non-linear function of the input vector $x$. Depending of $\phi(x)$ base we have
-different properties; Example functions are:
+different properties. Choosing a good basis is a form of pre-processing, and is
+where knowledge about the model enters the model. Example functions are:
 
-- polynomial regression: $\phi_j (x) = x_j$
+- _polynomial regression_: $\phi_j (x) = x_j$
 
-- gaussian: $\phi_j (x) = exp(- \frac{(x_j - \mu_j)^2}{2 s^2})$
+- _gaussian_: $\phi_j (x) = exp(- \frac{(x_j - \mu_j)^2}{2 s^2})$
 
-- sigmoidal: $\phi_j (x) = \sigma (\frac{x_j - \mu_j}{s})$
+- _sigmoidal_: $\phi_j (x) = \sigma (\frac{x_j - \mu_j}{s})$
 
-- products with a switch: $\phi_j(x) = \sigma(\cdot) x$
+- _products_ with a switch: $\phi_j(x) = \sigma(\cdot) x$
 
 It is mandatory that there functions are continuous, so that we can optimize
 them. $\mu_j$ governs the location of the basis function, $s$ its scale;
@@ -248,16 +252,15 @@ $\sigma(a) = \frac{1}{(1+e^{-a})}$ is the logistic sigmoid. Since $tanh(a) =
 2\sigma(2a) - 1$, combinations of sigmoids are also combinations of tanh
 functions. Other options: Fourier bases, splines, wavelets.
 
-With the polynomial basis, the edges at the far left or right of the estimated
-polynomial go wherever they want; the polynomial is "global": a global basis
-function does not die down as $x$ gets large, and changing a weight affects the
-whole curve across the domain and outside the edges of the training data. In the
-gaussian case, intuitively we are changing the value when it is close to the
-mean, which is a sort of "activation function"; the gaussian is "local", leaving
-far-away regions undisturbed. The sigmoidal behaves similarly to an "if then"
-statement.
+A polynomial basis is said to be "global": a global basis function does not die
+down as $x$ gets large, and changing a weight affects the whole curve across the
+domain and outside the edges of the training data. In the gaussian case,
+intuitively we are changing the value when it is close to the mean, which is a
+sort of "activation function"; the gaussian is "local", leaving far-away regions
+undisturbed. The sigmoidal behaves similarly to an "if then" statement.
 
-TODO: simpson's paradox
+We may see different trends depending on the choice of basis. A trend that
+reverses when groups are taken into account is known as _Simpson's paradox_.
 
 To choose a basis:
 
@@ -265,10 +268,11 @@ To choose a basis:
 
 2. Each family of bias functions makes a different aspect visible to the model
 
-  - linear: trends
-  - polynomial: curvature and interactions
-  - sigmoid: thresholds and regimes
-  - Gaussian: local structure
+  - _linear_: global trends, easy to interpret
+  - _polynomial_: curvature and interactions between inputs
+  - _sigmoid_: thresholds: regimes, groups and saturation
+  - _gaussian_: local structure around chosen centres
+  - _products with a switch_: a local slope in each regime
 
 3. Bases can be combined: the design matrix is just a set of columns
 
@@ -391,33 +395,67 @@ There is an hidden assumption here, which is that the error in $t = y(X, W) +
 \epsilon$ follows a normal distribution, such that the mean of the error is also
 a gaussian.
 
+#### Results
+
+In conclusion, what we did is to take the likelihood of $y(x, W)$ with gaussian
+noise for $N$ samples, used the logarithm to find the sum of squares error
+function, then minimized with respect to each unknown parameters $w_0$, $W$ and
+$\beta^{-1}$ to find their maximum likelihood values:
+
+- $W_{ML} = (\Phi^T \Phi)^{-1} \Phi^T T$
+
+- $w_{0, ML} = \bar{t} - \sum_{j=1}^M w_k \bar{\phi_j}$
+
+- $\beta^{-1}_{ML} = \frac{1}{N} \sum_{n=1}^N (t_n - W_{ML}^T \phi(x_n))^2$
+
 ## Geometry of Least Squares
 
 We can consider a geometrical interpretation of the least-squares solution.
 Consider an $N$-dimensional space whose axes are given by the $t_n$, so that $T
 = (t_1, ..., t_N)^T$ is a vector in this space. Each basis function
 $\Phi_j(x_n)$, evaluated at the $N$ data points, can also be represented as a
-vector in the same space, denoted by $\phi_j$. Note that $\phi_j$ corresponds to
-the $j^{th}$ column of $\Phi$, whereas $\phi(x)n)$ corresponds to the $n^{th}$
-row of $\Phi$. If the number $M$ of basis functions is smaller than the number
-$N$ of data points, then the $M$ vectors $\phi_j(x_n)$ will span a linear
-subspace $S$ of dimensionality $M$. We define $Y$ to be an $N$-dimensional
-vector whose $n^{th}$ element is given by $y(x_n, W)$, where $n=1, ..., N$.
-Because $Y$ is an arbitrary linear combination of the vectors $\phi_j$, it can
-live anywhere in the $M$-dimensional subspace. The sum-of-squares error is then
-equal (up to a factor of 1/2) to the squared Euclidean distance between $Y$ and
-$T$. This the least-squares solution for $W$ corresponds to that choice of $Y$
-that lies in subspace $S$ and that is closest to $T$. Intuitively, we anticipate
-that this solution corresponds to the orthogonal projection of $T$ onto the
-subspace $S$. This is indeed the case, as can easily be verified by nothing that
-the solution for $Y$ is given by $\Phi W_{ML}$, and then confirming that this
-takes the form of an orthogonal projection.
+vector in the same space, denoted by $\rho_j$. Note that $\rho_j$ corresponds to
+the $j^{th}$ column of $\Phi$, there are $M$ columns, whereas $\phi(x_n)$
+corresponds to the $n^{th}$ row of $\Phi$. If the number $M$ of basis functions
+is smaller than the number $N$ of data points, then the $M$ column vectors
+$\rho_j$ (whose $n$-th entry is $\phi_j(x_n)$) will span a linear subspace $S$
+of dimensionality $M$ (assuming they are linearly independent). We define $Y$ to
+be an $N$-dimensional vector whose $n^{th}$ element is given by $y(x_n, W)$,
+where $n=1, ..., N$. Because $Y$ is an arbitrary linear combination of the
+vectors $\rho_j$, it can live anywhere in the $M$-dimensional subspace. The
+sum-of-squares error is then equal (up to a factor of 1/2) to the squared
+Euclidean distance between $Y$ and $T$. This the least-squares solution for $W$
+corresponds to that choice of $Y$ that lies in subspace $S$ and that is closest
+to $T$. Intuitively, we anticipate that this solution corresponds to the
+orthogonal projection of $T$ onto the subspace $S$. This is indeed the case, as
+can easily be verified by nothing that the solution for $Y$ is given by $\Phi
+W_{ML}$, and then confirming that this takes the form of an orthogonal
+projection.
 
-When two basis function are (nearly) collinear, $\Phi^T \Phi$ is close to
-singular and $W_{ML}$ can have huge, unstable components. Never compute $(\Phi^T
-\Phi)^{-1}$ explicitly: solve the linear system, or better compute the
-pseudo-inverse with the QR or singular value decomposition (SVD) of $\Phi$. With
-the SVD $\Phi = U \Sigma V^T$ TODO
+Some numerical considerations:
+
+- When two basis function are (nearly) collinear, $\Phi^T \Phi$ is close to
+  singular and $W_{ML}$ can have huge, unstable components. This means that
+  the subspace $S$ has almost-redundant direction and the model can use huge
+  opposing weights.
+
+- Never compute $(\Phi^T \Phi)^{-1}$ explicitly: solve the linear system, or
+  better compute the pseudo-inverse with the QR or singular value decomposition
+  (SVD) of $\Phi$. This is because tiny numerical errors get squared in
+  severity, and explicitly inverting a matrix is both slower and less accurate
+  than solving a system or using a matrix factorization.
+
+- With the SVD $\Phi = U \Sigma V^T, \dagger{\Phi} = V \Sigma^{-1}U^T$, tiny
+  singular values can be discarded. The problem with tiny singular values is
+  that dividing by it creates an explosion in $w$. Use SVD for this.
+
+#### Results
+
+$Y = ( y(\vec{x}_0, W), y(\vec{x}_1, W), ..., y(\vec{x}_N, W))$ is a linear
+combination of the $M$ vectors $\rho_j$ in the $M$-dimensional subspace $S$. If
+$T = (t_1, t_2, ..., t_n)$ is an $N$ dimensional vector, and $M < N$, then we
+can project $T$ into $S$ to get $Y$ by computing $T - Y$ which is our sum of
+squares error computation.
 
 ## Sequential learning
 
@@ -427,27 +465,32 @@ is very large, or data arrive as a stream, it is worthwhile to use sequential
 descent_ (SGD); if the error function is a sum over data points. $E = \sum_n
 E_n$, we update the parameters after each data point:
 
-$$W^{(\rho + 1)} = W^{(\rho)} - \nu \nabla E_n$$
+$$W^{(\tau + 1)} = W^{(\tau)} - \eta \nabla E_n$$
 
-where $\rho$ is the iteration number and $\nu$ the learning rate parameter.
+where $\tau$ is the iteration number and $\eta$ the learning rate parameter.
 
 The value of $W$ is initialized to some starting vector $W^{(0)}$. For the case
-of the sum-of-squares error function, this gives:
+of the sum-of-squares error, $\nabla E_n = -(t_n - W^{(\tau)T}\phi(n))$, with
+$\phi_n = \phi(x_n)$:
 
-$$W^{(\rho + 1)} = W^{(\rho)} + \nu (t_n - W^{(\rho)^T} \phi_n) \phi_n$$
+$$W^{(\tau + 1)} = W^{(\tau)} + \eta (t_n - W^{(\tau)^T} \phi_n) \phi_n$$
 
-where $\phi_n = \phi(x_n)$. This is known as the _least-mean-squares_ or the LMS
-algorithm.
+This is known as the _least-mean-squares_ or the LMS algorithm: move $W$ in the
+direction of $\phi_n$, proportionally to the prediction error.
 
 The value of $\nu$ needs to be chosen with care to ensure that the algorithm
 converges:
 
-- small $\nu$: smooth but slow convergence
+- small $\eta$: smooth but slow convergence
 
-- large $\nu$: fast at first, then the error keeps jumping around the minimum
+- large $\eta$: fast at first, then the error keeps jumping around the minimum
 
 - in practice $\nu$ is decreased over time, as in the Robbins-Monro conditions
 
+#### Result
+
+We can also use stochastic gradient descent to find $W_{LMS}$ instead of
+optimizing the log likelihood.
 
 ## Regularized least squares
 
@@ -456,7 +499,7 @@ To limit over-fitting, we add a regularisation term to the error function:
 $$E_D(W) + \lambda E_W(W)$$
 
 where $\lambda$ is the regularization coefficient that controls the relative
-importance of the data-dependent error $E_D(W)$ and the regularization term
+importance of the data-dependent error $E_D(W)$ and the _regularization term_
 $E_W(W)$. One of the simplest choices is the squared norm of the weights:
 
 $$E_W(W) = \frac{1}{2} W^TW$$
@@ -465,22 +508,27 @@ which, with the sum-of-squares error, gives the total error function
 
 $$\frac{1}{2}\sum_{n=1}^N (t_n - W^T\phi(x_n))^2 + \frac{\lambda}{2} W^TW$$
 
-In machine learning this is called weight decay; in statistic, this is called
-ridge regression or parameter shrinkage. We want to minimize this. The total
-error is still a quadratic function of $W$; setting the gradient to zero, and
-solving for $W$, we obtain:
+In machine learning this is called _weight decay_; in statistic, this is called
+_ridge regression_ or _parameter shrinkage_.
 
-TODO
+We want to minimize this. The total error is still a _quadratic_ function of $W$;
+setting the gradient to zero, and solving for $W$, we obtain:
+
+$$-\sum_{n=1}^N (t_n - W^T \phi(x_n))\phi(x_n) + \lambda W = 0 \Rightarrow
+(\lambda I + \Phi^T \Phi) W = \Phi^T T$$
 
 and therefore:
 
 $$W = (\lambda I + \Phi^T \Phi)^{-1}\Phi^T T$$
 
-- for $\lambda >0, \lambda I + \Phi ...$ TODO is always invertible TODO
+- for $\lambda >0, \lambda I + \Phi^T \Phi$ is _always invertible_ and well
+  conditioned
 
-- TODO
+- _Complex models_ can be trained on _small_ data sets without severe
+  over-fitting
 
-- TODO
+- The bias $w_0$ is often _excluded_ from the penalty (or the targets are
+  centered)
 
 We can consider a more general form of regulariser:
 
@@ -495,6 +543,12 @@ $$\frac{\lambda}{2} \sum_{j=1}^M |w_j|^q$$
 Minimising the regularised error is equivalent (Lagrange multipliers) to
 minimising $E_D(W)$ subject to $\sum_j |w_j|^q \le \nu$, for an $\nu$ that
 depends on $\lambda$.
+
+#### Result
+
+Choose a regularizer of the family $\frac{\lambda}{2} \sum_{j=1}^M |w_j|^q$ to
+limit over-fitting. This changes the $W_ML$ value to $W_{ML} = (\lambda I +
+\Phi^T \Phi)^{-1} \Phi^T T$.
 
 ## Multiple outputs
 
@@ -550,9 +604,12 @@ Gaussian is independent of the covariance.
 
 A very flexible model fits the training data almost perfectly; a very simple one
 does not. Yet both can perform badly on new data, for different reasons. What
-are these reasons, precisely?
-
-TODO
+are these reasons, precisely? So far, the intuition has been informal: a simple
+model leads to under-fitting and a complex model leads to over-fitting. The
+_bias-variance decomposition_ makes it exact, splitting the expected error into
+three interpretable terms. It is important because it explain why
+regularisation, the number of basis functions, and later ensembles (e.g. random
+forests) all work in the same way: by _trading one kind of error for another_.
 
 A loss function $L(t, y(x))$ measures the cost of predicting $y(x)$ when the
 true value is $t$.
