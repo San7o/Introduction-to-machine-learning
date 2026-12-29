@@ -612,9 +612,10 @@ regularisation, the number of basis functions, and later ensembles (e.g. random
 forests) all work in the same way: by _trading one kind of error for another_.
 
 A loss function $L(t, y(x))$ measures the cost of predicting $y(x)$ when the
-true value is $t$.
+true value is $t$. You can think of it as a matrix assigning a loss value for
+each combination of $x$ and $t$, and the expected loss is the sum of all losses.
 
-The expected loss is:
+Thus, the expected loss is:
 
 $$\mathbb{E}[L] = \int \int L(t, y(x)) p(x, t) dx dt$$
 
@@ -626,11 +627,36 @@ A common choice is the squared loss $L(t, y(x)) = (y(x) - t)^2$, for which
 $$\mathbb{E}[L] = \int (y(x) - \mathbb{E}[t | x])^2 p(x) dx + \int \int
 (\mathbb{E}[t | x] - t)^2 p(x, t) dx dt$$
 
-Let $h(x)$ be the conditional expectation, also called the regression function:
+#### Derivation
+
+$$\{y(x) -t\}^2 = \{y(x) - \mathbb{E}[t|x] + \mathbb{E}[t|x] - t\}^2$$
+$$= \{y(x) - \mathbb{E}[t|x]\}^2 + 2\{y(x) - \mathbb{E}[t | x]\} \{\mathbb{E}[t|x] - t\} + \{\mathbb{E}[t|x] - t\}^2$$
+
+$$\int p(x, t) dt = p(x)$$
+
+$$\int \int 2\{y(x) - \mathbb{E}[t|x]\}\{\mathbb{E}[t|x] - t\} p(x, t) dx dt$$
+
+Rewrite the joint density as $p(x,t) = p(t|x)p(x)$. Note that
+$2\{y(x)-\mathbb{E}[t|x]\}p(x)$ does not depend on $t$, so it pulls outside the
+inner $t$-integral:
+
+$$\int 2\{y(x) - \mathbb{E}[t|x]\}p(x)[\int \{ \mathbb{E}[t|x] - t\} p(t|x) dt]dx$$
+
+Now evaluate the bracketed integral over $t$:
+
+$$\mathbb{E}[t|x]p(t|x)dt - \int t p(t|x)dt = \mathbb{E}[t|x] \cdot 1 -
+\mathbb{E}[t|x] = 0$$
+
+Because the inner integral is $0$ for every $x$, the entire middle term is $0$.
+
+$\square$
+
+Let $h(x)$ be the conditional expectation, also called the _regression
+function_:
 
 $$h(x) = \mathbb{E}[t | x] = \int t p(t | x) dt$$
 
-The expected squared loos becomes:
+The expected squared loss becomes:
 
 $$\mathbb{E}[L] = \int (y(x) - h(x))^2 p(x) dx + \int \int (h(x) -t)^2 p(x, t)
 dx dt$$
@@ -642,22 +668,29 @@ dx dt$$
   zero) by $y(x) = h(x)$
 
 With an unlimited supply of data (and computational resources), we could find
-$h(x)$ to any desired accuracy. In practice we have a data set $D$ wich a finite
+$h(x)$ to any desired accuracy. In practice we have a data set $D$ with a finite
 number $N$ of points: we do not know $h(x)$ exactly.
 
 A thought experiment (the frequentist view of the uncertainty of $y$):
 
-1. Imagine a large TODO
+1. Imagine a large number of data sets, each of size $N$, each drawn
+   independently from $p(t, x)$
 
-TODO
+2. on each data set $D$, we run our learning algorithm and obtain a prediction
+   function $y(x, D)$
 
-$$\{y(X; D) - h(x)\}^2$$
+3. different data sets give different functions, and different values of the
+   squared loss
 
-For a particular data set $D$, we take its average over the ensemble of data
-sets. If we add and subtract the quantity $\mathbb{E}_D [y(x; D)]$ inside the
-braces, and then expand, we obtain:
+4. the performance of the learning algorithm is assessed by averaging over this
+   ensemble of data sets
 
-$$\{ y(X; D) - \mathbb{E}_D[y(X;D)] + \mathbb{E}_D[y(X;D)] -h(x) \}^2$$
+For a particular data set $D$, the first term of the expected loss contains
+$\{y(X; D) - h(x)\}^2$. We add and subtract the _average prediction_
+$\mathbb{E}_D [y(x; D)]$ inside the braces, and then expand, we obtain:
+
+$$(y(X; D) - h(x))^2 = \{ y(X; D) - \mathbb{E}_D[y(X;D)] + \mathbb{E}_D[y(X;D)]
+-h(x) \}^2$$
 
 $$= \{ y(X; D) - \mathbb{E}_D[y(X;D)] \}^2 + \{ \mathbb{E}_D[y(X;D)] -h(x) \}^2$$
 
@@ -677,6 +710,8 @@ called the _variance_, measures the extent to which the solutions for individual
 data sets vary around their average, and hence this measures the extent to which
 the function $y(x; D)$ is sensitive to the particular choice of data set.
 
+Substituting back into the expected loss:
+
 $$expected\ loss = (bias)^2 + variance + noise$$
 
 where
@@ -687,29 +722,40 @@ $$variance = \int \mathbb{E}_D[ \{ y(x; D) - \mathbb{E}_D [y(x; D)] \}^2 ] p(x)d
 
 $$noise = \int \{ h(x) - t \}^2 p(x, t) dx dt$$
 
+- _bias_: how far the average prediction is from the truth; high when hypothesis
+  space is too limited
+
+- _variance_: how much individual fits very around their average; high when
+  small changes in the data cause large changes in the fit
+
+- _noise_: a property of the data, not of the model; no model can remove it
+
 Our goals is to minimize the expected loss, which we have decomposed into the
 sum of a (squared) bias, a variance, and a constant noise term.
 
-TODO: explain the intuition of the picture of many lines: we train many models
-with different sets of inputs form the dataset, then we calculate the mean.
-
-The average prediction is estimated from:
+The average prediction is estimated from the $L$ fits:
 
 $$\bar{y} (x) = \frac{1}{L} \sum_{j=1}^L y^{(l)}(x)$$
 
-and the integrated squared bias and integrates variance are then given by:
+and, replacing the integrals with averages over $N$ points $x_1, ..., x_N$:
 
 $$(bias)^2 = \frac{1}{N} \sum_{n=1}^N \{ \bar{y}(x_n) - h(x_n) \}^2$$
 
 $$variance = \frac{1}{N}\sum_{n=1}^N \frac{1}{L}\sum_{l=1}^L \{ y^{(l)}(x_n) - \bar{y}(x_n) \}^2$$
 
 where the integral over $x$ weighted by the distribution $p(x)$ is approximated
-by a finite sum over data points drawn from that distribution.
+by a finite sum over data points drawn from that distribution. Note that this
+requires knowing $h$ and having many independent data sets: it is a tool
+to _understand_ learning algorithms, not to train them.
 
-Intuition: when we measure samples for $x$ to find a function $h(x)$, which we
-assume have a gaussian error, so we are measuring $t = h(x) + N(0, \sigma^2)$.
-What we do is to calculate the mean of $t$ which is the same as the mean of
-$h(x)$. We should do the same for points close to $x$.
+When we do not know $h$, then we can measure samples for $x$ to find a function
+$h(x)$, which we assume have a gaussian error, so we are measuring $t = h(x) +
+N(0, \sigma^2)$. What we do is to calculate the mean of $t$ which is the same as
+the mean of $h(x)$. We should do the same for points close to $x$.
+
+We can quantify how increasing the regularizer or basis trades bias and
+variance. The model with the optimal predictive capability is the one that leads
+to the best balance between bias and variance.
 
 In the example of the Iris dataset, we have very different results based on the
 basis of choice:
@@ -726,6 +772,39 @@ basis of choice:
 - The switch $\times$ linear basis has both the lowest bias and a low variance
   (total 0.083): a basis that matches the structure of the data is the best way
   to beat the trade-off
+
+A.though the bias-variance decomposition may provide some interesing insights
+into the model complexity issue from a frequentist perspective, it is of limited
+practical value, because the bias-variance decomposition is based on averages
+with respect to ensembles of data set, whereas in practice we have only the
+single observed data set. If we had a large number of independent training sets
+of a given size, we would be better off combining them into a single large
+training set, which of course would reduce the level of over-fitting for a given
+model complexity.
+
+#### Result
+
+We introduce the _loss function_ $L(t, y(x))$, usually the squared loss $(y(t)-t)^2$. With $h(x) = \mathbb{E}[t|x]$, we showed that the expected loss is:
+
+$$\mathbb{E}[L] = \int (y(x) - h(x))^2 p(x)dx + \int \int (h(x) - t)^2 p(x, t)
+dx dt$$
+
+If we have $M$ datasets, each of size $N$, we can calculate the expected loss
+for a particular dataset $D$:
+
+$$\int \{\mathbb{E}_D[y(X; D) - h(x)]\}^2 p(x)dx + \int \mathbb{E}_D[\{y(X; D) - \mathbb{E}_D[y(X; D)]\}^2]p(x)dx + \int \{h(x) - t\}^2 p(x, t)dx dt$$
+
+The three terms of this last equation represent respectively $(bias)^2$,
+_variance_ and _noise_. We can calculate these over all $L$ datasets:
+
+$$(bias)^2 = \frac{1}{N} \sum_{n=1}^N \{ \bar{y}(x_n) - h(x_n) \}^2 \qquad
+variance = \frac{1}{N}\sum_{n=1}^N \frac{1}{L}\sum_{l=1}^L \{ y^{(l)}(x_n) -
+\bar{y}(x_n) \}^2$$
+
+This can be used to understand how different hyperparameters of the model trade
+bias and variance. The model with the optimal predictive capability is the one
+that leads to the best balance between bias and variance (minimise $(bias)^2 +
+variance$).
 
 ## Bayesian Linear Regression
 
@@ -783,6 +862,11 @@ For a new input $x$ we integrate over the posterior:
 $$p(t | X, T) = \int p(t | X, W) p(W |T) dw = N(t | m_N^T \Phi(x), \sigma_N^2 (x))$$
 
 $$\sigma_N^2 (x) = \frac{1}{\beta} + \Phi(x)^T S_N \Phi(x)$$
+
+#### Result
+
+We can use bias curve fitting for regression, which automatically adds a
+regularizer. We can iteratively update the parameters as new data arrives.
 
 # Linear Models for Classification
 
