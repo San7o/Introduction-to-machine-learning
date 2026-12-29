@@ -826,14 +826,14 @@ $$p(W | T) = N(W | m_N, S_N) \qquad m_N = S_N(S_0^{-1} m_0 + \beta \Phi^T T)
 so the posterior is a Gaussian, and its mode coincides with its mean $W_{MAP} =
 m_N$. For an infinitely broad prior $(S_0 = \alpha^{-1} I, \alpha \rightarrow 0), m_N \rightarrow W_{ML}$. With $N=0$ data points, the posterior is the prior.
 
-Consider the zero-mean isotropic prior $p(W | \alpha) = N(W | 0, \alpha^{-1}
-I)$. Then
+Specifically, consider the zero-mean isotropic prior $p(W | \alpha) = N(W | 0,
+\alpha^{-1} I)$. Then $m_N$ and $S_N$ become the following:
 
-$$m_N = \beta S_N \Phi^T  \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi T$$
+$$m_N = \beta S_N \Phi^T T  \qquad S_N^{-1} = \alpha I + \beta \Phi^T \Phi$$
 
 The log of the posterior is:
 
-$$\ln p(W | T) = - \frac{\beta}{2} \sum_{n=1}^N (t_n - W^T \Phi(x_n))^2 -
+$$\ln p(W | T) = - \frac{\beta}{2} \sum_{n=1}^N (t_n - W^T \phi(x_n))^2 -
 \frac{\alpha}{2} W^T W + const$$
 
 Maximisation of this posterior distribution with respect to $w$ is therefore
@@ -855,13 +855,15 @@ So the sequential learning looks like this:
 
 6. ...
 
+Update formula:
+
 $$S_N^{-1} = S_{N-1}^{-1} + \beta \Phi_N \Phi^T_N \qquad m_N = S_N (S_{N-1}^{-1} m_{N-1} + \beta \Phi_N t_N)$$
 
 For a new input $x$ we integrate over the posterior:
 
-$$p(t | X, T) = \int p(t | X, W) p(W |T) dw = N(t | m_N^T \Phi(x), \sigma_N^2 (x))$$
+$$p(t | X, T) = \int p(t | X, W) p(W |T) dw = N(t | m_N^T \phi(x), \sigma_N^2 (x))$$
 
-$$\sigma_N^2 (x) = \frac{1}{\beta} + \Phi(x)^T S_N \Phi(x)$$
+$$\sigma_N^2 (x) = \frac{1}{\beta} + \phi(x)^T S_N \phi(x)$$
 
 #### Result
 
@@ -881,26 +883,33 @@ between the regions are called _decision boundaries_ or _decision surfaces_.
 
 We are considering decision surfaces as linear function of the input $x$: they
 are $(D-1)$-dimensional hyperplanes within the $D$-dimensional input space. Data
-sets whose classes can be separates exactly bu linear decision surfaces are said
+sets whose classes can be separates exactly by linear decision surfaces are said
 to be _linearly separable_.
 
-TODO: arrive at the following formula with bishop
+### Generalised linear models
+
+We need predictions that are labels or probabilities, so the linear function is
+wrapped in a fixed non-linear _activation function_ $f$:
 
 $$y(x) = f(W^T X + w_0)$$
 
+The decision surface $y(x) = const$ corresponds to $W^TX + w_0 = const$: it is
+linear in $x$ even if $f$ is not. Unlike in regression, the model is _no longer
+linear in the parameters_ $W$, because of $f$.
+
 There are different ways to build a classifier:
 
-1. Discriminant function: maps $x$ directly to a class; no probabilities
+1. _Discriminant function_: maps $x$ directly to a class; no probabilities
 
-2. Generative model: learn how each class generates the data, then apply Bayes'
-   theorem
+2. _Generative model_: learn how each class generates the data $p(x | C_k)$ and
+   $p(C_k)$, then apply Bayes' theorem
 
-3. Discriminative model: learn the posterior $p(C_k, x)$ directly
+3. _Discriminative model_: learn the posterior $p(C_k, x)$ directly
 
 With the posterior we can also reject doubtful inputs, use different costs for
 different errors, and correct for changed class frequencies.
 
-#### Representing the target
+### Representing the target
 
 Labels must be turned into numbers. The convention depends on the method:
 
@@ -911,7 +920,7 @@ Labels must be turned into numbers. The convention depends on the method:
 - 1-of-k: $T \in \{ 0, 1 \}^K$, only $t_k = 1$ for $C_k$; used by $K > 2$
   classes
 
-#### Discrimant classes
+## Discrimant functions
 
 The simplest linear discrimination function takes a linear function of the
 input vector:
@@ -919,18 +928,28 @@ input vector:
 $$y(x) = W^T X + w_0$$
 
 where $W$ is the _weight vector_ and $w_0$ is the _bias_ (not in the statistical
-sense seen before). We assign $x$ to $C_1$ of $y(x) \ge 0$, and to $C_2$
-otherwise. The decision boundary is defined by $y(x) = 0$: a $(D-1)$-dimensional
-hyperplane. The quantity $-w_0$ acts as a threshold: $x$ belongs to $C_1$ when
+sense seen before).
+
+#### Decision rule
+
+Thus, our decision rule is the following: assign $x$ to $C_1$ if $y(x) \ge 0$,
+and to $C_2$ otherwise.
+
+The decision boundary is defined by $y(x) = 0$: a $(D-1)$-dimensional
+hyperplane. The quantity $-w_0$ acts as a _threshold_: $x$ belongs to $C_1$ when
 the weighted sum $W^T X$ is at least $-w_0$.
+
+#### Geometrical interpretation
 
 We can give a geometrical interpretation to this. Take two points $x_A$ and
 $x_B$ on the decision surface, so that $y(x_A) = y(x_B) = 0$. Then:
 
 $$0 = y(x_A) - y(x_B) = (W^T x_A + w_0) - (W^T x_B + W_0) = W^T(x_A - x_B)$$
 
-The vector $x_A - x_B$ lies in the surface, and it is arbitrary: $W$ is
-orthogonal to every vector lying in the decision surface.
+The vector $x_A - x_B$ lies in the surface, and it is arbitrary. Since $W^T(x_A
+- x_B) = 0$, $W$ is _orthogonal to every vector lying in the decision surface_.
+Thus, $W$ determines the _orientation_ of the decision surface, while $w_0$
+determines its _location_.
 
 - $\| w \| = \sqrt{\sum_i w_i^2}$ is the length of $w$
 
@@ -942,8 +961,9 @@ orthogonal to every vector lying in the decision surface.
 
 $$\frac{W^T X}{\| W \|} = \| X \| \cos \theta$$
 
-From the origin. If $x$ is on the surface, $W^T x = -w_0$, so its projection on
-$W$ is:
+From the origin. If $x$ is on the surface, then $y(x) = W^T X + w_0 = 0$,
+meaning $W^T x = -w_0$, so its projection on $W$ is (projection of $a$ onto $b$
+is $\frac{a\cdot b}{\|b\|} = \|a\| \cos \theta$):
 
 $$\frac{W^TX}{\|W\|} = -\frac{w_0}{\|W\|}$$
 
@@ -953,19 +973,22 @@ $$x = x_{\bot} + r \frac{W}{\|W\|}$$
 
 Multiply by $W^T$ and add $w_0$:
 
-$$W^T X + w_0 = W^T x_{\bot} + r \frac{W^TW}{\|W\|} \implies r = \frac{y(x)}{\|W\|}$$
+$$W^T X + w_0 = W^T x_{\bot} + w_0 + r \frac{W^TW}{\|W\|} \implies r = \frac{y(x)}{\|W\|}$$
+
+$$W^T x_{\bot} + w_0 = 0 \qquad W^TX + w_0 = y(x) \qquad \frac{W^T W}{\|W\|} =
+\frac{\|W\| \|W\| \cos 0}{\|W\|} = \|W\|$$
 
 To classify, we can check if the distance between a point and the hyperplane is
 positive or negative. Now, it is sometimes convenient to use a more compact
 notation in which we introduce an additional dummy "input" value $x_0 = 1$ and
-we define $\tilde{W} = (w_0, W)$ and $\tilde{X} = (x_0, X)$ so taht:
+we define $\tilde{W} = (w_0, W)^T$ and $\tilde{X} = (x_0, X)^T$ so that:
 
 $$y(x) = \tilde{W}^T \tilde{X}$$
 
 In this case, the decision surfaces are $D$-dimensional hyperplanes passing
-through the origin of the $D+1$-dimensional expanded input space.
+through the origin of the $(D+1)$-dimensional expanded input space.
 
-#### Multiple classes
+### Multiple classes
 
 Now consider the extension of linear discriminants to $K > 2$ classes. We might
 be tempted to build a $K$-class discriminant by combining a number of two-class
@@ -975,52 +998,67 @@ Consider the use of $K-1$ classifiers each of which solves a two-class problem
 of separating points in a particular class $C_k$ from points not in that class.
 This is known as a _one-versus-the-rest_ classifier.
 
-- _one-versus-the-rest_: TODO
+- _one-versus-the-rest_: Train one classifier per class ($K-1$ are enough), each
+  separating the points of $C_k$ from all the others. A problem is that a point
+  can be claimed by several classifiers, or by none.
 
-- _one-versus-one_: TODO
+- _one-versus-one_: train $K(K-1)/2$ classifiers, one for each pair of classes;
+  classify by majority of votes.
 
-- _A single K-class machine_: has no ambiguous region
+- _A single K-class machine_: has no ambiguous region (see next)
 
 #### Least squares classification
 
-We avoid ambiguity with a single discriminant made of $K$ linear functions:
+We avoid ambiguity with a single discriminant made of $K$ _linear functions_:
 
 $$y_k(x) = W^T_k X + w_{k0} \qquad k = 1, ..., K$$
 
-and assigning $X$ to class $C_k$ if $y_k(X) > y_j(X)$ for all $j \ne k$: the
-largest score wins. The decision boundary between $C_k$ and $C_j$ is given by
+and assigning $X$ to class $C_k$ if $y_k(X) > y_j(X)$ for all $j \ne k$: _the
+largest score wins_. The decision boundary between $C_k$ and $C_j$ is given by
 $y_k(X) - y_j(X)$, i.e. by the hyperplane:
 
 $$(w_k - w_j)^T X + (w_{k0} - w_{j0}) = 0$$
 
 which has the same form (and the same geometry) as the two-class case.
 
-- Only the differences between the weight vectors matter: adding the same vector
+- Only the _differences_ between the weight vectors matter: adding the same vector
   to all the $w_k$ does not change the decisions
 
 - For $K=2$ we recover a single function $y(x) = y_1(x) - y_2(x)$
 
-#### The decision regions are convec
+#### The decision regions are convex
 
-Claim: if $x_A$ and $x_B$ lie in $\mathbb{R}_k$, every point of the segment
+Claim: if $x_A$ and $x_B$ lie in $R_k$, every point of the segment
 between them,
 
 $$\hat{x} = \lambda x_A + (1 - \lambda) x_B\qquad 0 \le \lambda \le 1$$
 
-also lies in $\mathbb{R}_k$.
+also lies in $R_k$.
 
-Proof: By linearity, for every class $j$:
+#### Proof
 
-$$y_j(\hat{x}) = \lambda y_j (x_A) + (1 _ \lambda) y_j (x_B)$$
+By property of linearity of $y(x)$, for every class $j$:
 
-Both points are in $\mathbb{R}_k: y_k(x_A) > y_j(x_A)$ and $y_k(x_B) > y_j (x_B)$ for all $j \ne k$. Therefore:
+$$y_j(\hat{x}) = \lambda y_j (x_A) + (1 - \lambda) y_j (x_B)$$
 
-$$y_k(\hat{x}) > y_j(\hat{x})\ \forall j \ne k \implies \hat{x} \in
-\mathbb{R}_k$$
+Assumption: both points are in $R_k: y_k(x_A) > y_j(x_A)$ and $y_k(x_B) > y_j
+(x_B)$ for all $j \ne k$. $\lambda \ge 0$ and $1 - \lambda \ge 0$ (with at least
+one > 0).
 
-The regions are therefore connected and convex: a linear machine cannot
+By multiplying and adding gives:
+
+$$\lambda y_k(x_A) + (1 - \lambda) y_k(x_B) > \lambda y_j(x_A) + (1-\lambda) y_j
+(x_B)$$
+
+By linearity, that is:
+
+$$y_k(\hat{x}) > y_j(\hat{x})\ \forall j \ne k \implies \hat{x} \in R_k$$
+
+The regions are therefore _connected and convex_: a linear machine cannot
 represent a class made of two separate groups, or a class that surrounds another
 one (unless we change the features).
+
+$$\square$$
 
 ## Least squares for classification
 
@@ -1051,28 +1089,42 @@ The trace (sum of the diagonal elements) adds up, over the classes, the squared
 normals of the columns of the residual matrix. Setting the derivative with
 respect to $\tilde{W}$ to zero:
 
-$$\nabla TODO$$
+$$\nabla_{\tilde{W}}E_D = \tilde{X}^T (\tilde{X} \tilde{W} - T) = 0 \Rightarrow
+\tilde{X}^T \tilde{X} \tilde{W} = \tilde{X}^T T$$
 
-TODO
+$$\tilde{W} = (\tilde{X}^T \tilde{X})^{-1}\tilde{X}^T T = \dagger{\tilde{X}}T$$
 
-Property: If all the training targets satisfy a linear constraint $a^T t_n + b = 0$, then
+Which is a _closed-form_ solution, as seen with $\dagger{\Phi}$ in linear
+regression.
+
+#### Are the outputs probabilities?
+
+_Property_: If all the training targets satisfy a linear constraint $a^T t_n + b = 0$, then
 the predictions satisfy it too, for any $x: a^T y(x) + b = 0$.
 
-Proof: The constraint says $Ta = -b1$, where $1$ is a vector of $N$ ones. Then
+_Proof_: The constraint says $Ta = -b1$, where $1$ is a vector of $N$ ones. Then
 
 $$y(x)^T a = \tilde{x}^T \tilde{\dagger{X}} Ta = -b\tilde{x}^T \tilde{\dagger{X}}1$$
 
 $\tilde{\dagger{X}}1$ is the least-squares fit of a constant target $1$. The
 first column of $\tilde{X}$ is $1$, so the fit is exact, with bias $1$ an all
-the other weights $0: \tilde{\dagger{X}} 1$ TODO
+the other weights $0: \tilde{\dagger{X}} 1 = (1, 0, ..., 0)^T$. Therefore
+$\tilde{x}^T \dagger{\tilde{X}} 1 = 1$ and $a^T y(x) = -b\ \square$.
 
-TODO
+- With 1-of-K targets ($a=1, b=-1$) the outputs always _sum to one_: $\sum_k
+  y_k(x) = 1$
 
-#### Why does least squares fail
+- But nothing forces each $y_k(x)$ to lie in $(0, 1)$
 
-TODO: mention two examples where this does not work
+### Why does least squares fail
 
-Least squares is maximum likelihood under the assumption of Gaussian noise on
+In some cases, least square does not work well. For example, suppose we have two
+clusters of data which are linearly separable and are fitted well. If we add a
+third big cluster of the same class as one of the others, but far away, then the
+least square would try to stay closer to the new data, and potentially mislable
+some points.
+
+Least squares is maximum likelihood under the assumption of _Gaussian_ noise on
 the targets. Binary target vectors have a distribution that is far from
 Gaussian.
 
@@ -1082,6 +1134,8 @@ What we can do is to:
   discriminant, perceptron)
 
 - Change the probabilistic mode: use distributions suited for these problems
+
+## Fisher's Linear Discriminant
 
 ### Classification as Dimensionality Reduction
 
@@ -1111,44 +1165,122 @@ With a Lagrange multiplier:
 $$\nabla_w[W^T (m_1 - m_2) + \lambda (1 - W^T W)] = (m_1 - m_2) - 2\lambda W = 0
 \implies W \propto m_1 - m_2$$
 
-TODO
+_Project on the line that joins the two means_. The decision boundary is
+orthogonal to it.
 
-We want a large distance between the projected means, and a small spread within
-each class.
+#### Fisher's Criterion
 
-Within-class variance: With $y_n = W^T x_n$, the spread of class $k$ is
+We want a _large distance between_ the projected means, and a _small spread
+within_ each class.
+
+_Within-class variance_: With $y_n = W^T x_n$, the spread of class $k$ is
 
 $$s_k^2 = \sum_{n\in C_k} \sum_{n\in C_k} (y_n - m_k)^2$$
 
 and the total is $s_1^2 + s_2^2$.
 
-Between-class variance: the squared distance of the projected means:
+_Between-class variance_: the squared distance of the projected means:
 
 $$(m_1 - m_2)^2$$
 
-The Fisher criteria: TODO
+_The Fisher criterion_:
 
-Numerator. Since $m_1 - m_2 = W^T (m_1 - m_2)$
+$$J(W) = \frac{(m_1 - m_2)^2}{s_1^2 + s_2^2}$$
+
+to be _maximised_ with respect to $W$. $J$ does not change if we rescale $W$:
+only the _direction_ matters, and no constraint is needed.
+
+- _Numerator_: Since $m_1 - m_2 = W^T (m_1 - m_2)$
 
 $$(m_1 - m_2)^2 = W^T (m_1 - m_2)(m_1 - m_2)^T W = W^T S_B W$$
 
-Denominator. Since $y_n - m_k = W^T (x_n - m_k)$,
+- _Denominator_: Since $y_n - m_k = W^T (x_n - m_k)$,
 
-$$s_1^2 + s_2^2 = W^T[ \sum_{n\in C_1} (x_n - m_1)(x_n - m_1)^T + \sum_{n\in C_2} TODO ]$$
+$$s_1^2 + s_2^2 = W^T[ \sum_{n\in C_1} (x_n - m_1)(x_n - m_1)^T + \sum_{n\in C_2} (x_n - m_2) (x_n - m_2)^T ] W = W^T S_WW$$
 
-TODO
+Therefore:
 
-Use $\nabla_w (W^T S W) = 2SW$ (for symmetric $S$) and the quotient ruke:
+$$J(W) = \frac{W^T S_B W}{W^T S_W W}$$
 
-$$\nabla J = \frac{2S_B W (W^T S_W W) - 2S^WW(W^T S_BW)}{TODO} = TODO$$
+where $S_B$ is the _between-class_ and the $S_W$ the _within-class_ covariance
+matrix (up to a factor $N$).
 
-TODO
+Use $\nabla_w (W^T S W) = 2SW$ (for symmetric $S$) and the quotient rule:
 
-Fisher's criterion gives a direction, not yet a classifier. To obtain one we
+$$\nabla J = \frac{2S_B W (W^T S_W W) - 2S^WW(W^T S_BW)}{(W^T S_W W)^2} = 0
+\Rightarrow (W^T S_B W)S_W W = (W^T S_W W)S_B W$$
+
+Now look at the direction of $S_B W$:
+
+$$S_B W = (m_1 - m_2) (m_1 - m_2)^T W \propto m_1 - m_2$$
+
+We only need the direction of $W$, so we can drop all the scalars: $S_W W
+\propto m_1 - m_2$, i.e.:
+
+$$w \propto S_W^{-1}(m_1 - m_2)$$
+
+- $S_W^{-1}$ _corrects_ the line of the means, penalising the directions in
+  which the classes are spread
+
+- if $S_W \propto I$ (round classes), we go back to $W \propto m_1 - m_2$
+
+### Choosing the Threshold
+
+Fisher's criterion gives a _direction_, not yet a classifier. To obtain one we
 need the threshold $-w_0$ on the projected values:
 
-- halfway TODO
+- _halfway_ between the projected means, $-w_0 = \frac{1}{2}(m_1 + m_2)$:
+  simple, good when the classes have similar sizes and spreads
 
-- TODO
+- _model the projected classes_: fit a 1-$D$ Gaussian to $p(y | C_k)$ by maximum
+  likelihood, and put the threshold where the two posteriors are equal. The
+  projection is a sum of many terms, so by the central limit theorem a Gaussian
+  is often reasonable
 
-- TODO
+- _Validation data_: choose the value that minimises the errors, or their cost
+
+Note that, for this reason, Fisher's method is, strictly speaking, not a
+discriminant but a way to choose a good one-dimensional _feature_ using the
+labels.
+
+#### Fisher's Discriminant is also least squares
+
+Use least squares with the _special targets_ $t_n = N / N_1$ for $C_1$ and $t_n
+= -N / N_2$ for $C_2$, so that $\sum_n t_n = 0$. Minimise $E = \frac{1}{2}
+\sum_n (W^T X_n + w_0 - t_n)^2$:
+
+1. $\partial E / \partial w_0 = 0$ gives $w_0 = -W^T m$, where $m = \frac{1}{N}
+   (N_1 m_1 + N_2 m_2)$ is the overall mean
+
+2. $\nabla_W E = \sum_n (W^T X_N + w_0 - t_n) X_N = 0$ becomes, substituting
+   $w_0$,
+
+$$(S_W + \frac{N_1 N_2}{N}S_B)W = \sum_n t_n X_n = N(m_1 - m_2)$$
+
+3. Since $S_B W$ is in the direction of $m_1 - m_2$, we have again $W \propto
+   S_W^{-1} (m_1 - m_2)$
+
+As a consequence:
+
+- For _two_ classes, least squares finds Fisher's direction, plus a threshold:
+  decide $C_1$ if $W^T(X- m) > 0$
+
+- Fisher's method inherits the _sensitivity to far-away points_ of least squares
+
+#### More than two classes: A supervised Projection
+
+Project on several directions, the columns of $W$, with:
+
+$$S_W = \sum_k \sum_{n\in C_k} (x_n - m_k)(x_n - m_k)^T$$
+
+$$S_B = \sum_k N_k (m_k - m) (m_k - m)^T$$
+
+The criterion:
+
+$$J(W) = Tr\{(W^T S_W W)^{-1}(W^T S_B W)\}$$
+
+is maximised by the _eigenvectors_ of $S_W^{-1} S_B$ with the largest
+eigenvalues.
+
+- $S_B$ has rank at most $K-1$ (the $K$ means are tied by $m$): _at most $K-1$
+  useful directions_

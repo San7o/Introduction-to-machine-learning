@@ -2038,16 +2038,22 @@ $$\ln p(T | X, W, \beta) = -\frac{\beta}{2} \sum_{n=1}^N \{ y(x_n, W) -t_n \}^2
 Instead, let us consider a Bayesian approach and introduce a prior distribution
 $p(w)$ on the parameter $w$
 
+$$|\Sigma| = |\alpha^{-1} I| = (\alpha)^{-D} \qquad D = M+1$$
+
 $$p(W | \alpha) = N(W | 0, \alpha^{-1} I) =
-(\frac{\alpha}{2\pi}^{(M+1)/2})e^{-\frac{\alpha}{2}W^TW}$$
+(\frac{\alpha}{2\pi})^{(M+1)/2}e^{-\frac{\alpha}{2}W^TW}$$
 
 where $\alpha$ is the precision of the distribution, and $M+1$ is the total
-number of elements in the vector $w$ for a $M^{th}$ order polynomial.
+number of elements in the vector $w$ for a $M^{th}$ order polynomial ($D=M+1$
+because of the bias $w_0$).
 
 Using Bayes' theorem, the posterior distribution for $W$ is proportional to the
 product of the prior distribution and the likelihood function:
 
 $$p(W | X, T, \alpha, \beta) \propto p(T | X, W, \beta) p(W | \alpha)$$
+
+$$p(W | X, T, \alpha, \beta) \propto \prod_{i=0}^N N(y(x_i, W), \beta^{-1}) N(0,
+\alpha^{-1} I)$$
 
 We can now determine $W$ by finding the most probable value of $W$ given the
 data, in other words by maximizing the posterior distribution. This technique is
@@ -2067,6 +2073,11 @@ consistent application of the sum and product rules of probability, which allow
 the predictive distribution to be written in the form (using both rules):
 
 $$p(t | x, X, T) = \int p(t | x, W) p(W | X, T) dw$$
+
+#### Proof
+
+$$p(t) =^{sum} \int p(t, W) dw =^{product} \int p(t | W) p(W) dw \quad
+\square$$
 
 Where we assume Gaussian noise and a Gaussian prior over weights as seen before:
 
